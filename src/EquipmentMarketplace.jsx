@@ -1,4 +1,4 @@
-import { trackLead } from "./track.js";
+import { trackLead, trackSignup } from "./track.js";
 import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "./supabaseClient";
@@ -1929,6 +1929,8 @@ export default function EquipmentMarketplace() {
           options: { data: { name: name.trim(), org: (org || "").trim(), phone: phone.trim(), role } },
         });
         if (error) return { error: translateAuthError(error.message) };
+        // Supabase не повідомляє про вже зайнятий email помилкою: у такому разі identities порожній
+        if (data.user && (data.user.identities || []).length > 0) trackSignup();
         if (!data.session) {
           return { info: "Майже готово! Ми надіслали лист на вашу пошту — підтвердіть email за посиланням, потім увійдіть." };
         }
@@ -4834,6 +4836,7 @@ function TelegramLogin({ role, onDone }) {
           const pd = await pr.json();
           if (pd.status === "ok" && pd.token_hash) {
             clearInterval(timer.current);
+            if (pd.is_new) trackSignup();
             const { error } = await supabase.auth.verifyOtp({ token_hash: pd.token_hash, type: "magiclink" });
             if (error) return fail("Не вдалося увійти. Спробуйте ще раз.");
             onDone();
