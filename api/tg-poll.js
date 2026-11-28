@@ -34,7 +34,8 @@ export default async function handler(req, res) {
     if (!gl || !gl.hashed_token) return res.status(500).json({ error: "Could not create session" });
     // якщо в профілі ще немає телефону — підставляємо підтверджений
     if (row.phone && gl.id) await sbRest(`profiles?id=eq.${gl.id}&or=(phone.is.null,phone.eq.)`, { method: "PATCH", body: JSON.stringify({ phone: row.phone }) });
-    return res.status(200).json({ status: "ok", token_hash: gl.hashed_token });
+    // is_new: акаунт створено щойно — сайт рахує це як конверсію «Реєстрація»
+    return res.status(200).json({ status: "ok", token_hash: gl.hashed_token, is_new: created.ok });
   } catch (e) {
     return res.status(500).json({ error: "Server error" });
   }

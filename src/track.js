@@ -3,7 +3,8 @@
 // («Цілі» → «Конверсії» → «Створити») і вставте їх «мітки» нижче (частина після "/" у send_to).
 export const AW_ID = "AW-18540775028";
 export const LABEL_LEAD = "1ZaNCOLE5qsdEPSM94hF"; // мітка конверсії «Заявка»
-export const LABEL_CALL = ""; // мітка конверсії «Дзвінок»
+export const LABEL_CALL = "7OaLCOeh58AdEPSM94hF"; // мітка конверсії «Дзвінок з сайту» (клік по номеру телефону)
+export const LABEL_SIGNUP = "pmnRCLWb58AdEPSM94hF"; // мітка конверсії «Реєстрація» (додаткова дія, на ставки не впливає)
 
 function send(label, name, withValue) {
   try {
@@ -16,3 +17,5 @@ function send(label, name, withValue) {
 }
 export const trackLead = () => send(LABEL_LEAD, "generate_lead", true);
 export const trackCall = () => send(LABEL_CALL, "phone_call_click");
+// Лише для НОВОГО акаунта (не для повторного входу)
+export const trackSignup = () => send(LABEL_SIGNUP, "sign_up");
