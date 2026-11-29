@@ -1,21 +1,32 @@
-// Відстеження конверсій Google Ads (тег AW-18540775028 підключений в index.html).
-// Щоб заявки й дзвінки рахувалися як конверсії, в Google Ads створіть дві конверсії
-// («Цілі» → «Конверсії» → «Створити») і вставте їх «мітки» нижче (частина після "/" у send_to).
+// Google Ads: мітки наявних дій-конверсій у Google tag.
 export const AW_ID = "AW-18540775028";
-export const LABEL_LEAD = "1ZaNCOLE5qsdEPSM94hF"; // мітка конверсії «Заявка»
-export const LABEL_CALL = "7OaLCOeh58AdEPSM94hF"; // мітка конверсії «Дзвінок з сайту» (клік по номеру телефону)
-export const LABEL_SIGNUP = "pmnRCLWb58AdEPSM94hF"; // мітка конверсії «Реєстрація» (додаткова дія, на ставки не впливає)
+export const LABEL_LEAD = "1ZaNCOLE5qsdEPSM94hF";
+export const LABEL_CALL = "7OaLCOeh58AdEPSM94hF"; // клік по номеру телефону
+export const LABEL_SIGNUP = "pmnRCLWb58AdEPSM94hF"; // новий акаунт
 
-function send(label, name, withValue) {
+function send(label, name, params = {}) {
   try {
     if (typeof window === "undefined" || typeof window.gtag !== "function") return;
-    window.gtag("event", name); // стандартна подія, видна в Google Ads / Tag Assistant
-    if (label) window.gtag("event", "conversion", withValue ? { send_to: `${AW_ID}/${label}`, value: 1.0, currency: "UAH" } : { send_to: `${AW_ID}/${label}` });
+    window.gtag("event", name);
+    window.gtag("event", "conversion", { send_to: `${AW_ID}/${label}`, ...params });
   } catch {
     /* трекінг ніколи не ламає сайт */
   }
 }
-export const trackLead = () => send(LABEL_LEAD, "generate_lead", true);
+
+// Для заявки з акаунта створюємо ID надсилання після успішного INSERT.
+export function trackLead(requestId) {
+  try {
+    const id = requestId === undefined ? globalThis.crypto.randomUUID() : requestId;
+    if (!id || String(id) === "0") return;
+    send(LABEL_LEAD, "generate_lead", {
+      value: 1.0,
+      currency: "UAH",
+      transaction_id: `request-${id}`,
+    });
+  } catch {
+    /* Помилка аналітики не впливає на вже збережену заявку. */
+  }
+}
 export const trackCall = () => send(LABEL_CALL, "phone_call_click");
-// Лише для НОВОГО акаунта (не для повторного входу)
 export const trackSignup = () => send(LABEL_SIGNUP, "sign_up");

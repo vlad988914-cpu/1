@@ -80,3 +80,24 @@ test("home text names no city without a dedicated page", async () => {
   const text = HOME_SEO.sections.flatMap((s) => s.ps).join(" ");
   assert.doesNotMatch(text, /Дніпр|Львів|Одес/, "у тексті головної названо місто без підтвердженої бази");
 });
+
+test("rental pages open the quote form with city and equipment", () => {
+  const cases = [
+    ["ekskavator-mykolaiv", "Екскаватор", "Миколаїв"],
+    ["gidromolot-mykolaiv", "Гідромолот", "Миколаїв"],
+    ["samoskyd-ochakiv", "Самоскид", "Очаків"],
+    ["droblennya-betonu", "Екскаватор", "Миколаїв", "concrete-crushing"],
+  ];
+  for (const [slug, type, city, service] of cases) {
+    const html = readFileSync(join(ROOT, "orenda", slug, "index.html"), "utf8");
+    const links = [...html.matchAll(/href="(\/\?request=1[^"]*)"/g)];
+    assert.equal(links.length, 2, slug);
+    for (const [, href] of links) {
+      const params = new URL(href.replaceAll("&amp;", "&"), "https://www.tehmaydan.com").searchParams;
+      assert.equal(params.get("quote"), "1");
+      assert.equal(params.get("requestType"), type);
+      assert.equal(params.get("requestCity"), city);
+      assert.equal(params.get("requestService"), service ?? null);
+    }
+  }
+});
