@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { RENTAL_AREAS, matchesRequestRegion } from "../shared/rental-areas.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
 
@@ -100,4 +101,28 @@ test("rental pages open the quote form with city and equipment", () => {
       assert.equal(params.get("requestService"), service ?? null);
     }
   }
+});
+
+test("rental area pages are linked and pass their region and equipment to the quote form", () => {
+  const hub = readFileSync(join(ROOT, "orenda", "index.html"), "utf8");
+  const sitemap = readFileSync(join(ROOT, "sitemap.xml"), "utf8");
+  for (const area of RENTAL_AREAS) {
+    const path = `/orenda/oblast/${area.slug}/`;
+    const html = readFileSync(join(ROOT, path, "index.html"), "utf8");
+    assert.ok(hub.includes(`href="${path}"`), path);
+    assert.ok(sitemap.includes(`<loc>https://www.tehmaydan.com${path}</loc>`), path);
+    const quotes = [...html.matchAll(/href="(\/\?request=1[^"]+)"/g)].map(([, href]) =>
+      new URL(href.replaceAll("&amp;", "&"), "https://www.tehmaydan.com").searchParams
+    );
+    assert.ok(quotes.every((q) => q.get("quote") === "1" && q.get("requestArea") === area.name && !q.has("requestCity")), path);
+    assert.deepEqual(quotes.map((q) => q.get("requestType")), [null, null, "Екскаватор", "Гідромолот", "Самоскид"]);
+  }
+});
+
+test("dispatch prioritizes equipment in cities of the requested area", () => {
+  assert.equal(matchesRequestRegion("Миколаївська область", "Очаків"), true);
+  assert.equal(matchesRequestRegion("Одеська область", "Одеса"), true);
+  assert.equal(matchesRequestRegion("Одеська область", "Львів"), false);
+  assert.equal(matchesRequestRegion("Миколаїв", "Миколаїв"), true);
+  assert.equal(matchesRequestRegion("Одеса", "Очаків"), false);
 });

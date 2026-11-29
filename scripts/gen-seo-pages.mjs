@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { GROUPS } from "../shared/models-data.js";
+import { RENTAL_AREAS } from "../shared/rental-areas.js";
 
 const SITE = (process.env.SITE_URL || "https://www.tehmaydan.com").replace(/\/$/, "");
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
@@ -152,10 +153,11 @@ function page({ path, title, desc, h1, body, crumbs, ld, back, headCta, requestH
 <h1>${esc(h1)}</h1>${body}</main>
 <footer><div class="w"><p><a href="/">ТехМайданчик</a> — біржа будівельної техніки. Диспетчер, Миколаїв: <a href="tel:${PHONE}">${PHONE_FMT}</a>, <a href="mailto:${EMAIL}">${EMAIL}</a>.</p><p><a href="/orenda/">Уся техніка</a> · <a href="/vlasnykam/">Власникам техніки</a> · <a href="https://share.google/pR0mdWI94lEWL1dFs" target="_blank" rel="noopener">Ми на Google Картах</a> · <a href="/api/tg-subscribe?role=clients" rel="noopener">Новини в Telegram</a></p></div></footer><script>(function(){var d=document;if(!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion:reduce)").matches)return;var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{rootMargin:"0px 0px -6% 0px",threshold:.08});var n=0;function rv(){d.querySelectorAll("main h2,main .mrow,main .box,main .grid li,main details,main .orow,main ol li,main nav.bc").forEach(function(e){if(e.dataset.rv)return;e.dataset.rv=1;e.classList.add("rvp");e.style.transitionDelay=Math.min((n++%6)*60,300)+"ms";io.observe(e)})}window.__rv=rv;rv();new MutationObserver(rv).observe(d.querySelector("main"),{childList:true,subtree:true})})()</script></body></html>`;
 }
-const rentRequest = ({ type, city, service } = {}) => {
+const rentRequest = ({ type, city, area, service } = {}) => {
   const params = new URLSearchParams({ request: "1", quote: "1" });
   if (type) params.set("requestType", type);
   if (city) params.set("requestCity", city);
+  if (area) params.set("requestArea", area);
   if (service) params.set("requestService", service);
   return `/?${params}`;
 };
@@ -169,13 +171,49 @@ rmSync(join(ROOT, "orenda"), { recursive: true, force: true });
 const urls = ["/"];
 function write(path, html) { const d = join(ROOT, path); mkdirSync(d, { recursive: true }); writeFileSync(join(d, "index.html"), html); urls.push(path); }
 
+const areaPath = (area) => `/orenda/oblast/${area.slug}/`;
+
 // хаб
 {
   const requestHref = rentRequest();
   const body = `<p>ТехМайданчик — біржа, де власники будівельної техніки та замовники знаходять одне одного. Оберіть тип техніки й місто або залиште заявку — диспетчер підбере варіант під вашу роботу.</p>
 ${cta(undefined, requestHref)}<h2>Техніка в оренду</h2><ul class="grid">${CATS.map((c) => `<li><a href="/orenda/${c.slug}/">Оренда ${c.gen}</a></li>`).join("")}</ul>
+<h2 id="oblasti" style="scroll-margin-top:96px">За областями</h2><ul class="grid">${RENTAL_AREAS.map((area) => `<li><a href="${areaPath(area)}">${esc(area.name)}</a></li>`).join("")}</ul>
 <h2>За містами</h2>${CITIES.map((ci) => `<h3>${ci.name}</h3><ul class="grid">${CATS.map((c) => `<li><a href="/orenda/${c.slug}-${ci.slug}/">${c.name} ${ci.loc}</a></li>`).join("")}</ul>`).join("")}${howto}`;
   write("/orenda/", page({ requestHref, path: "/orenda/", title: "Оренда будівельної техніки в Україні — ТехМайданчик", desc: "Оренда будівельної техніки в Україні: екскаватори, навантажувачі, самоскиди, крани, катки, бульдозери. Заявка з датами — диспетчер підбере техніку.", h1: "Оренда будівельної техніки", body, crumbs: [["Головна", "/"], ["Оренда техніки", "/orenda/"]], ld: [] }));
+}
+// Обласна сторінка для об’єктів за межами міст з окремими сторінками.
+const priorityEquipment = ["ekskavator", "gidromolot", "samoskyd"].map((slug) => CATS.find((type) => type.slug === slug));
+for (const area of RENTAL_AREAS) {
+  const path = areaPath(area);
+  const requestHref = rentRequest({ area: area.name });
+  const cities = CITIES.filter((city) => area.cities.includes(city.name));
+  const services = priorityEquipment.map((type) => {
+    const href = rentRequest({ type: type.name, area: area.name });
+    return `<li><a href="${esc(href)}">${esc(type.name)} — ${esc(SEO[type.slug].short)}</a></li>`;
+  }).join("");
+  const cityLinks = cities.map((city) =>
+    `<h3>${esc(city.name)}</h3><ul class="grid">${priorityEquipment.map((type) =>
+      `<li><a href="/orenda/${type.slug}-${city.slug}/">${esc(type.name)} ${esc(city.loc)}</a></li>`
+    ).join("")}</ul>`
+  ).join("");
+  const h1 = `Оренда спецтехніки ${area.loc}`;
+  const body = `<p>Потрібна техніка для об’єкта ${esc(area.loc)}? Вкажіть населений пункт, адресу й завдання. Диспетчер уточнить, яку техніку можна подати на об’єкт, та погодить із вами умови.</p>
+${cta("Отримати розрахунок", requestHref)}
+<h2>Запит на техніку за видом робіт</h2><ul class="grid">${services}</ul>
+<h2>Що підготувати для розрахунку</h2><ul><li>Населений пункт або адресу об’єкта й умови заїзду для машини чи трала.</li><li>Бажані дати, обсяг робіт і потребу в операторі.</li><li>Для вивозу ґрунту або матеріалів — відстань і приблизний обсяг вантажу.</li></ul>
+<p>Наявність машини, вартість подачі та умови оренди диспетчер уточнює для кожної заявки.</p>
+<h2>Окремі сторінки за містами</h2>${cityLinks}
+<p><a href="/orenda/#oblasti">Обрати іншу область</a></p>`;
+  write(path, page({
+    path, requestHref,
+    headCta: ["Отримати розрахунок", requestHref],
+    title: `${h1} — ТехМайданчик`,
+    desc: `Підбір спецтехніки ${area.loc}: екскаватор, гідромолот і самоскид. Залиште адресу об’єкта та задачу для розрахунку.`,
+    h1, body,
+    crumbs: [["Головна", "/"], ["Оренда техніки", "/orenda/"], [area.name, path]],
+    ld: [svc(h1, area.name, path)],
+  }));
 }
 // категорії
 for (const c of CATS) {

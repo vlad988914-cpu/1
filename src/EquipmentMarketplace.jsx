@@ -9,6 +9,7 @@ import { WantedBoard, RespondForm } from "./wanted.jsx";
 import { ListingReviews } from "./reviews.jsx";
 import { GROUPS as MODEL_GROUPS } from "../shared/models-data.js";
 import { HOME_SEO } from "../shared/home-seo.js";
+import { RENTAL_AREAS } from "../shared/rental-areas.js";
 import HeaderForge from "./forge/Forge.jsx";
 import ScrollStory from "./story/ScrollStory.jsx";
 import PhotoGallery from "./PhotoGallery.jsx";
@@ -85,6 +86,7 @@ const TRANSLATIONS = {
     trust_line: "Платформа щойно запускається — приєднуйтесь одними з перших",
     add_listing_btn: "+ Додати техніку в каталог",
     add_request_btn: "+ Залишити заявку на техніку",
+    rental_by_region: "Оренда за областями",
     favorites_btn: "Обрані",
     recently_viewed: "Ви нещодавно переглядали:",
     filter_price_placeholder: "Ціна до, ₴/год",
@@ -171,6 +173,7 @@ const TRANSLATIONS = {
     trust_line: "Платформа только запускается — присоединяйтесь одними из первых",
     add_listing_btn: "+ Добавить технику в каталог",
     add_request_btn: "+ Оставить заявку на технику",
+    rental_by_region: "Аренда по областям",
     favorites_btn: "Избранное",
     recently_viewed: "Вы недавно просматривали:",
     filter_price_placeholder: "Цена до, ₴/час",
@@ -257,6 +260,7 @@ const TRANSLATIONS = {
     trust_line: "The platform is just launching — be one of the first to join",
     add_listing_btn: "+ Add equipment to catalog",
     add_request_btn: "+ Post an equipment request",
+    rental_by_region: "Rent by region",
     favorites_btn: "Favorites",
     recently_viewed: "You recently viewed:",
     filter_price_placeholder: "Price up to, ₴/hr",
@@ -458,7 +462,8 @@ const REGIONS = [
   "Інше",
 ];
 
-const QUOTE_REGIONS = [...REGIONS.filter((region) => region !== "Інше"), "Вознесенськ", "Первомайськ", "Південноукраїнськ", "Очаків", "Інше"];
+const QUOTE_CITIES = [...REGIONS.filter((region) => region !== "Інше"), "Вознесенськ", "Первомайськ", "Південноукраїнськ", "Очаків"];
+const QUOTE_AREAS = RENTAL_AREAS.map((area) => area.name);
 
 const seedListings = [
   {
@@ -1608,16 +1613,17 @@ export default function EquipmentMarketplace() {
 
     const type = q.get("requestType");
     const city = q.get("requestCity");
+    const area = q.get("requestArea");
     const quickQuote = q.get("quote") === "1";
     const service = q.get("requestService") === "concrete-crushing" ? "Дроблення бетону" : "";
     const prefill = quickQuote ? {
       quickQuote,
       type: TYPES.includes(type) ? type : "",
-      region: QUOTE_REGIONS.includes(city) ? city : "",
+      region: QUOTE_AREAS.includes(area) ? area : QUOTE_CITIES.includes(city) ? city : "",
       service,
     } : null;
 
-    for (const key of ["request", "quote", "requestType", "requestCity", "requestService"]) q.delete(key);
+    for (const key of ["request", "quote", "requestType", "requestCity", "requestArea", "requestService"]) q.delete(key);
     history.replaceState(history.state, "", url);
     openRequestForm(prefill);
   }, [authReady]); // eslint-disable-line
@@ -3679,6 +3685,7 @@ export default function EquipmentMarketplace() {
             ? "Додайте техніку з характеристиками одноразово — заявки клієнтів з вашого регіону приходитимуть автоматично."
             : ""}
         </p>}
+        {role === "client" && <a href="/orenda/#oblasti" style={{ color: "#FFD9A8", textDecoration: "underline" }}>{t("rental_by_region")}</a>}
         {role === "owner" && user && (
           <div style={{ marginTop: 14, display: "flex", gap: 20 }}>
             <div>
@@ -6006,7 +6013,7 @@ function QuoteRequestForm({ onSubmit, user, initial, lang }) {
       return;
     }
     if (!address || !task || !form.type || !form.region) {
-      setError("Вкажіть техніку, місто, адресу та коротко опишіть роботу.");
+      setError("Оберіть техніку й регіон, вкажіть адресу та коротко опишіть роботу.");
       return;
     }
     pending.current = true;
@@ -6031,7 +6038,7 @@ function QuoteRequestForm({ onSubmit, user, initial, lang }) {
     }
   };
 
-  const equipmentAndCity = (
+  const equipmentAndRegion = (
     <>
       <Field label="Яка техніка потрібна">
         <select required value={form.type} onChange={set("type")} style={inputStyle}>
@@ -6039,10 +6046,16 @@ function QuoteRequestForm({ onSubmit, user, initial, lang }) {
           {TYPES.map((type) => <option key={type} value={type}>{tType(type, lang)}</option>)}
         </select>
       </Field>
-      <Field label="Місто">
+      <Field label="Місто або область">
         <select required value={form.region} onChange={set("region")} style={inputStyle}>
-          <option value="" disabled>Оберіть місто</option>
-          {QUOTE_REGIONS.map((region) => <option key={region}>{region}</option>)}
+          <option value="" disabled>Оберіть місто або область</option>
+          <optgroup label="Області">
+            {QUOTE_AREAS.map((area) => <option key={area}>{area}</option>)}
+          </optgroup>
+          <optgroup label="Міста">
+            {QUOTE_CITIES.map((city) => <option key={city}>{city}</option>)}
+          </optgroup>
+          <option>Інше</option>
         </select>
       </Field>
     </>
@@ -6054,10 +6067,10 @@ function QuoteRequestForm({ onSubmit, user, initial, lang }) {
       {hasContext && (
         <details style={{ display: "grid", color: "#FFE6D0", fontSize: 13 }}>
           <summary style={{ cursor: "pointer", paddingBlock: 8 }}>{initial.service || tType(form.type, lang)} · {form.region}</summary>
-          <div style={{ display: "grid", gap: 10, paddingTop: 6 }}>{equipmentAndCity}</div>
+          <div style={{ display: "grid", gap: 10, paddingTop: 6 }}>{equipmentAndRegion}</div>
         </details>
       )}
-      {!hasContext && equipmentAndCity}
+      {!hasContext && equipmentAndRegion}
       <Field label="Телефон">
         <input type="tel" autoComplete="tel" required maxLength={32} value={form.phone} onChange={set("phone")} placeholder="+380…" style={inputStyle} />
       </Field>
