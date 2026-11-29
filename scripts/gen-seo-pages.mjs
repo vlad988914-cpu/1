@@ -138,20 +138,28 @@ a.mk-hl{display:inline-flex;align-items:center;gap:.3em;padding:.15em .7em .15em
 @media(prefers-reduced-motion:reduce){body:before,body:after,h1,.nw,.rel-h,.mk-chisel{animation:none}.rvp{opacity:1;transform:none;transition:none}.btn,.orow,.mrow,.grid a,.rel a,.rel a:before{transition:none}}
 footer{border-top:1px solid rgba(255,160,90,.3);margin-top:60px;padding:28px 0 48px;color:#FFD3AE;font-size:14px}details{border-top:1px solid rgba(255,170,90,.3);padding:14px 0}summary{cursor:pointer;font-weight:700}details[open] summary{color:#FFB81C}`;
 
-function page({ path, title, desc, h1, body, crumbs, ld, back, headCta }) {
+function page({ path, title, desc, h1, body, crumbs, ld, back, headCta, requestHref }) {
+  const headerCta = headCta || ["Залишити заявку", requestHref || "/?request=1"];
   const url = `${SITE}${path}`;
   const bc = { "@type": "BreadcrumbList", itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c[0], item: `${SITE}${c[1]}` })) };
   return `<!doctype html><html lang="uk" translate="no"><head><meta name="google" content="notranslate"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap">
 <title>${esc(title)}</title><meta name="description" content="${esc(checkDesc(desc))}"><link rel="canonical" href="${url}"><meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#3A1405"><meta property="og:type" content="website"><meta property="og:locale" content="uk_UA"><meta property="og:site_name" content="ТехМайданчик"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/story/poster.jpg">
 <meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="manifest" href="/manifest.webmanifest">
-<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": [bc, ...ld] })}</script><style>${css}</style><script async src="https://www.googletagmanager.com/gtag/js?id=AW-18540775028"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","AW-18540775028");document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="tel:"]');if(a){gtag("event","phone_call_click");gtag("event","conversion",{send_to:"AW-18540775028/7OaLCOeh58AdEPSM94hF"})}})</script>${PH}</head>
-<body><header><div class="w"><a class="logo" href="/">ТЕХ<b>МАЙДАНЧИК</b></a><a class="btn" href="${headCta ? headCta[1] : "/?request=1"}">${headCta ? headCta[0] : "Залишити заявку"}</a></div></header>
+<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": [bc, ...ld] })}</script><style>${css}</style><script async src="https://www.googletagmanager.com/gtag/js?id=AW-18540775028"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","AW-18540775028");document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="tel:"]');if(a){gtag("event","phone_call_click");gtag("event","conversion",{send_to:"AW-18540775028/7OaLCOeh58AdEPSM94hF"})}})</script>${PH}${requestHref ? '<script defer src="/request-attribution.js"></script>' : ""}</head>
+<body><header><div class="w"><a class="logo" href="/">ТЕХ<b>МАЙДАНЧИК</b></a><a class="btn" href="${esc(headerCta[1])}">${esc(headerCta[0])}</a></div></header>
 <main class="w">${back ? `<a class="back" href="/">← На головну</a>` : ""}<nav class="bc" aria-label="Навігація">${crumbs.map((c, i) => (i < crumbs.length - 1 ? `<a href="${c[1]}">${esc(c[0])}</a> / ` : esc(c[0]))).join("")}</nav>
 <h1>${esc(h1)}</h1>${body}</main>
 <footer><div class="w"><p><a href="/">ТехМайданчик</a> — біржа будівельної техніки. Диспетчер, Миколаїв: <a href="tel:${PHONE}">${PHONE_FMT}</a>, <a href="mailto:${EMAIL}">${EMAIL}</a>.</p><p><a href="/orenda/">Уся техніка</a> · <a href="/vlasnykam/">Власникам техніки</a> · <a href="https://share.google/pR0mdWI94lEWL1dFs" target="_blank" rel="noopener">Ми на Google Картах</a> · <a href="/api/tg-subscribe?role=clients" rel="noopener">Новини в Telegram</a></p></div></footer><script>(function(){var d=document;if(!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion:reduce)").matches)return;var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{rootMargin:"0px 0px -6% 0px",threshold:.08});var n=0;function rv(){d.querySelectorAll("main h2,main .mrow,main .box,main .grid li,main details,main .orow,main ol li,main nav.bc").forEach(function(e){if(e.dataset.rv)return;e.dataset.rv=1;e.classList.add("rvp");e.style.transitionDelay=Math.min((n++%6)*60,300)+"ms";io.observe(e)})}window.__rv=rv;rv();new MutationObserver(rv).observe(d.querySelector("main"),{childList:true,subtree:true})})()</script></body></html>`;
 }
-const cta = (t = "Залишити заявку") => `<p><a class="btn" href="/?request=1">${t}</a> <a class="btn o" href="tel:${PHONE}">${PHONE_FMT}</a></p>`;
+const rentRequest = ({ type, city, service } = {}) => {
+  const params = new URLSearchParams({ request: "1", quote: "1" });
+  if (type) params.set("requestType", type);
+  if (city) params.set("requestCity", city);
+  if (service) params.set("requestService", service);
+  return `/?${params}`;
+};
+const cta = (t = "Залишити заявку", href = "/?request=1") => `<p><a class="btn" href="${esc(href)}">${t}</a> <a class="btn o" href="tel:${PHONE}">${PHONE_FMT}</a></p>`;
 const faqLd = (faq) => ({ "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
 const faqHtml = (faq) => `<h2>Часті питання</h2>${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}`;
 const howto = `<h2>Як це працює</h2><ol><li>Залишаєте заявку: яка техніка, де і на які дати.</li><li>Диспетчер перевіряє вільну техніку й підтверджує.</li><li>Підтвердження приходить у ваш кабінет, контакти відкриваються обом сторонам.</li><li>Техніка закріплюється за вами на ваші дати.</li></ol>`;
@@ -163,45 +171,49 @@ function write(path, html) { const d = join(ROOT, path); mkdirSync(d, { recursiv
 
 // хаб
 {
+  const requestHref = rentRequest();
   const body = `<p>ТехМайданчик — біржа, де власники будівельної техніки та замовники знаходять одне одного. Оберіть тип техніки й місто або залиште заявку — диспетчер підбере варіант під вашу роботу.</p>
-${cta()}<h2>Техніка в оренду</h2><ul class="grid">${CATS.map((c) => `<li><a href="/orenda/${c.slug}/">Оренда ${c.gen}</a></li>`).join("")}</ul>
+${cta(undefined, requestHref)}<h2>Техніка в оренду</h2><ul class="grid">${CATS.map((c) => `<li><a href="/orenda/${c.slug}/">Оренда ${c.gen}</a></li>`).join("")}</ul>
 <h2>За містами</h2>${CITIES.map((ci) => `<h3>${ci.name}</h3><ul class="grid">${CATS.map((c) => `<li><a href="/orenda/${c.slug}-${ci.slug}/">${c.name} ${ci.loc}</a></li>`).join("")}</ul>`).join("")}${howto}`;
-  write("/orenda/", page({ path: "/orenda/", title: "Оренда будівельної техніки в Україні — ТехМайданчик", desc: "Оренда будівельної техніки в Україні: екскаватори, навантажувачі, самоскиди, крани, катки, бульдозери. Заявка з датами — диспетчер підбере техніку.", h1: "Оренда будівельної техніки", body, crumbs: [["Головна", "/"], ["Оренда техніки", "/orenda/"]], ld: [] }));
+  write("/orenda/", page({ requestHref, path: "/orenda/", title: "Оренда будівельної техніки в Україні — ТехМайданчик", desc: "Оренда будівельної техніки в Україні: екскаватори, навантажувачі, самоскиди, крани, катки, бульдозери. Заявка з датами — диспетчер підбере техніку.", h1: "Оренда будівельної техніки", body, crumbs: [["Головна", "/"], ["Оренда техніки", "/orenda/"]], ld: [] }));
 }
 // категорії
 for (const c of CATS) {
   const path = `/orenda/${c.slug}/`;
-  const body = `<p>Потрібна оренда ${c.gen}? На ТехМайданчику ви залишаєте заявку з датами й описом задачі, а диспетчер перевіряє, яка техніка вільна, і підтверджує. Ціни та умови визначає власник техніки — вони вказуються в оголошенні й узгоджуються до підтвердження.</p>${cta()}
+  const requestHref = rentRequest({ type: c.name });
+  const body = `<p>Потрібна оренда ${c.gen}? На ТехМайданчику ви залишаєте заявку з датами й описом задачі, а диспетчер перевіряє, яка техніка вільна, і підтверджує. Ціни та умови визначає власник техніки — вони вказуються в оголошенні й узгоджуються до підтвердження.</p>${cta(undefined, requestHref)}
 <h2>Для яких робіт потрібен ${c.name.toLowerCase()}</h2><ul>${c.tasks.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
 <h2>На що звернути увагу при виборі</h2><ul>${c.pick.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
-<div class="box"><strong>Не впевнені, що саме потрібно?</strong><p>Опишіть задачу в заявці: що робимо, де, коли і який обсяг. Диспетчер допоможе підібрати техніку.</p>${cta("Описати задачу")}</div>
+<div class="box"><strong>Не впевнені, що саме потрібно?</strong><p>Опишіть задачу в заявці: що робимо, де, коли і який обсяг. Диспетчер допоможе підібрати техніку.</p>${cta("Описати задачу", requestHref)}</div>
 <h2>Оренда ${c.gen} по містах</h2><ul class="grid">${CITIES.map((ci) => `<li><a href="/orenda/${c.slug}-${ci.slug}/">${c.name} ${ci.loc}</a></li>`).join("")}</ul>${howto}${faqHtml(c.faq)}`;
-  write(path, page({ path, title: `Оренда ${c.gen} в Україні — ТехМайданчик`, desc: SEO[c.slug].desc, h1: `Оренда ${c.gen}`, body, crumbs: [["Головна", "/"], ["Оренда техніки", "/orenda/"], [`Оренда ${c.gen}`, path]], ld: [svc(`Оренда ${c.gen}`, "Україна", path), faqLd(c.faq)] }));
+  write(path, page({ requestHref, path, title: `Оренда ${c.gen} в Україні — ТехМайданчик`, desc: SEO[c.slug].desc, h1: `Оренда ${c.gen}`, body, crumbs: [["Головна", "/"], ["Оренда техніки", "/orenda/"], [`Оренда ${c.gen}`, path]], ld: [svc(`Оренда ${c.gen}`, "Україна", path), faqLd(c.faq)] }));
   // категорія × місто
   for (const ci of CITIES) {
     const p2 = `/orenda/${c.slug}-${ci.slug}/`;
+    const requestHref = rentRequest({ type: c.name, city: ci.name });
     const faq = [[`Як замовити ${c.name.toLowerCase()} ${ci.loc}?`, `Залиште заявку на сайті: вкажіть місто, дати й опис робіт. Диспетчер перевірить вільну техніку (${ci.obl}) і підтвердить.`], ...c.faq];
-    const body2 = `<p>Шукаєте ${c.name.toLowerCase()} в оренду ${ci.loc}? Залиште заявку — вкажіть адресу об'єкта, дати й задачу. Диспетчер ТехМайданчика перевірить, яка техніка вільна (${ci.obl}), і підтвердить замовлення. Вартість і умови визначає власник техніки.</p>${cta()}
+    const body2 = `<p>Шукаєте ${c.name.toLowerCase()} в оренду ${ci.loc}? Залиште заявку — вкажіть адресу об'єкта, дати й задачу. Диспетчер ТехМайданчика перевірить, яка техніка вільна (${ci.obl}), і підтвердить замовлення. Вартість і умови визначає власник техніки.</p>${cta(undefined, requestHref)}
 <h2>Для яких робіт беруть ${c.name.toLowerCase()}</h2><ul>${c.tasks.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
 <h2>Що вказати в заявці</h2><ul><li>Адреса або район об'єкта ${ci.loc}.</li><li>Дати й орієнтовна тривалість робіт.</li>${c.pick.map((t) => `<li>${esc(t[0].toUpperCase() + t.slice(1))}</li>`).join("")}</ul>${howto}${faqHtml(faq)}
 <h2 class="rel-h">Інша техніка ${ci.loc}</h2><ul class="grid rel">${CATS.filter((x) => x !== c).map((x) => `<li><a href="/orenda/${x.slug}-${ci.slug}/">${x.name} ${ci.loc}</a></li>`).join("")}</ul>
 ${ci.slug === "mykolaiv" ? `<p class="mk-note">Також у Миколаєві та області: роторна дробарка на екскаваторі, бетонні плити на щебінь прямо на майданчику — <a class="mk-hl" href="/orenda/droblennya-betonu/"><svg class="mk-hammer" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="1" width="10" height="8" rx="2" fill="currentColor"/><rect x="11" y="0" width="2" height="2" fill="currentColor"/><g class="mk-chisel"><rect x="10" y="9" width="4" height="8" fill="currentColor"/><polygon points="8.5,17 15.5,17 12,23" fill="currentColor"/></g></svg>замовити дроблення бетону</a>.</p>` : ""}<p><a href="${path}">Оренда ${c.gen} в Україні</a></p>`;
-    write(p2, page({ path: p2, title: `Оренда ${c.gen} ${ci.loc} — ТехМайданчик`, desc: cityDesc(c, ci), h1: `Оренда ${c.gen} ${ci.loc}`, body: body2, crumbs: [["Головна", "/"], ["Оренда техніки", "/orenda/"], [`Оренда ${c.gen}`, path], [ci.name, p2]], ld: [svc(`Оренда ${c.gen} ${ci.loc}`, ci.name, p2), faqLd(faq)] }));
+    write(p2, page({ requestHref, path: p2, title: `Оренда ${c.gen} ${ci.loc} — ТехМайданчик`, desc: cityDesc(c, ci), h1: `Оренда ${c.gen} ${ci.loc}`, body: body2, crumbs: [["Головна", "/"], ["Оренда техніки", "/orenda/"], [`Оренда ${c.gen}`, path], [ci.name, p2]], ld: [svc(`Оренда ${c.gen} ${ci.loc}`, ci.name, p2), faqLd(faq)] }));
   }
 }
 // дроблення бетону (послуга, лише Миколаїв і область)
 {
   const path = "/orenda/droblennya-betonu/";
+  const requestHref = rentRequest({ type: "Екскаватор", city: "Миколаїв", service: "concrete-crushing" });
   const faq = [
     ["Де працює дроблення бетону?", "Працюємо в Миколаєві та Миколаївській області. Дроблення відбувається на майданчику замовника."],
     ["Скільки коштує дроблення бетону?", "Ціну й умови визначає власник техніки. Вони узгоджуються після заявки і до підтвердження."],
     ["Як замовити дроблення бетону?", "Залиште заявку на сайті або зателефонуйте диспетчеру. Вкажіть адресу, обсяг бетону й дати. Диспетчер перевірить вільну техніку і підтвердить."],
   ];
-  const body = `<p>Потрібно прибрати старий бетон або перетворити бетонні плити на щебінь? Роторна дробарка на екскаваторі подрібнює бетон прямо на майданчику в Миколаєві та області.</p>${cta()}
+  const body = `<p>Потрібно прибрати старий бетон або перетворити бетонні плити на щебінь? Роторна дробарка на екскаваторі подрібнює бетон прямо на майданчику в Миколаєві та області.</p>${cta(undefined, requestHref)}
 <h2>Для яких робіт потрібне дроблення бетону</h2><ul><li>Подрібнення старих бетонних плит і майданчиків на щебінь.</li><li>Переробка бетонних конструкцій після демонтажу.</li><li>Отримання щебеню з бетону для підсипки доріг і майданчиків.</li></ul>
 <h2>Що вказати в заявці</h2><ul><li>Адреса або район об'єкта у Миколаєві чи області.</li><li>Обсяг бетону, розмір і товщина плит або конструкцій.</li><li>Дати й орієнтовна тривалість робіт.</li><li>Чи є місце для роботи екскаватора з дробаркою.</li></ul>${howto}${faqHtml(faq)}
 <p><a href="/orenda/ekskavator-mykolaiv/">Оренда екскаватора у Миколаєві</a></p>`;
-  write(path, page({ path, title: "Дроблення бетону в Миколаєві — ТехМайданчик", desc: "Дроблення бетону на майданчику: роторна дробарка на екскаваторі перетворює бетонні плити на щебінь. Миколаїв і область. Залиште заявку — диспетчер підбере.", h1: "Дроблення бетону в Миколаєві", body, crumbs: [["Головна", "/"], ["Оренда техніки", "/orenda/"], ["Дроблення бетону", path]], ld: [svc("Дроблення бетону", "Миколаївська область", path), faqLd(faq)] }));
+  write(path, page({ requestHref, path, title: "Дроблення бетону в Миколаєві — ТехМайданчик", desc: "Дроблення бетону на майданчику: роторна дробарка на екскаваторі перетворює бетонні плити на щебінь. Миколаїв і область. Залиште заявку — диспетчер підбере.", h1: "Дроблення бетону в Миколаєві", body, crumbs: [["Головна", "/"], ["Оренда техніки", "/orenda/"], ["Дроблення бетону", path]], ld: [svc("Дроблення бетону", "Миколаївська область", path), faqLd(faq)] }));
 }
 // каталог моделей
 rmSync(join(ROOT, "katalog"), { recursive: true, force: true });

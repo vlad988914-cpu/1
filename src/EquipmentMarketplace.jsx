@@ -458,6 +458,8 @@ const REGIONS = [
   "Інше",
 ];
 
+const QUOTE_REGIONS = [...REGIONS.filter((region) => region !== "Інше"), "Вознесенськ", "Первомайськ", "Південноукраїнськ", "Очаків", "Інше"];
+
 const seedListings = [
   {
     id: 1,
@@ -1574,7 +1576,7 @@ export default function EquipmentMarketplace() {
   };
 
   // Додавати техніку можуть лише власники (і диспетчер) — перевіряє також база (RLS)
-  // Орендувати може лише зареєстрований користувач: гостя просимо увійти й після входу відкриваємо форму
+  // Гостю для заявки на підбір техніки не потрібен акаунт.
   const [pendingRequest, setPendingRequest] = useState(null);
   const [guestDone, setGuestDone] = useState(null); // після заявки без реєстрації: { name }
   const openRequestForm = (prefill = null) => {
@@ -1595,16 +1597,29 @@ export default function EquipmentMarketplace() {
     }
   }, [user, pendingRequest]);
 
-  // Рекламні/SEO-сторінки ведуть на «/?request=1» — одразу відкриваємо форму заявки (гостю — вхід, потім форма)
+  // Рекламна сторінка передає контекст розрахунку. Атрибуцію лишаємо в URL для Google tag.
   const reqLinkDone = useRef(false);
   useEffect(() => {
     if (reqLinkDone.current || !authReady) return;
-    let want = false;
-    try { const q = new URLSearchParams(window.location.search); want = q.get("request") === "1" && !q.has("model") && !q.has("tech"); } catch {}
     reqLinkDone.current = true;
-    if (!want) return;
-    try { history.replaceState({}, "", window.location.pathname); } catch {}
-    openRequestForm();
+    const url = new URL(window.location.href);
+    const q = url.searchParams;
+    if (q.get("request") !== "1" || q.has("model") || q.has("tech")) return;
+
+    const type = q.get("requestType");
+    const city = q.get("requestCity");
+    const quickQuote = q.get("quote") === "1";
+    const service = q.get("requestService") === "concrete-crushing" ? "Дроблення бетону" : "";
+    const prefill = quickQuote ? {
+      quickQuote,
+      type: TYPES.includes(type) ? type : "",
+      region: QUOTE_REGIONS.includes(city) ? city : "",
+      service,
+    } : null;
+
+    for (const key of ["request", "quote", "requestType", "requestCity", "requestService"]) q.delete(key);
+    history.replaceState(history.state, "", url);
+    openRequestForm(prefill);
   }, [authReady]); // eslint-disable-line
 
   const openAddListing = () => {
@@ -1774,12 +1789,12 @@ export default function EquipmentMarketplace() {
   };
 
   const handleSubmitGuestRequest = async (data) => {
-    const res = await deals.submitGuestRequest(data);
+    const res = await deals.submitGuestRequest({ ...data, requesterName: data.requesterName || "Клієнт" });
     if (!res.ok) {
       flashToast(deals.reasonText(res));
       return false;
     }
-    if (res.request_id) trackLead(); // request_id=0 — «пастка» для ботів, у конверсії не рахуємо
+    trackLead(res.request_id ?? null); // request_id=0 — пастка для ботів
     setAiPrefill(null);
     setGuestDone({ name: data.requesterName });
     return true;
@@ -4090,7 +4105,7 @@ export default function EquipmentMarketplace() {
             setAiPrefill(null);
             setGuestDone(null);
           }}
-          title={guestDone ? "Заявку прийнято" : t("request_title")}
+          title={guestDone ? "Заявку прийнято" : aiPrefill?.quickQuote ? "Розрахунок вартості" : t("request_title")}
         >
           {guestDone ? (
             <GuestRequestDone
@@ -4099,7 +4114,11 @@ export default function EquipmentMarketplace() {
               onRegister={() => { setShowRequestForm(false); setGuestDone(null); setShowAuthForm(true); }}
             />
           ) : (
-            <RequestForm onSubmit={handleSubmitRequest} user={user} initial={aiPrefill} t={t} lang={lang} />
+            aiPrefill?.quickQuote ? (
+              <QuoteRequestForm onSubmit={handleSubmitRequest} user={user} initial={aiPrefill} lang={lang} />
+            ) : (
+              <RequestForm onSubmit={handleSubmitRequest} user={user} initial={aiPrefill} t={t} lang={lang} />
+            )
           )}
         </Modal>
       )}
@@ -5957,6 +5976,107 @@ function AddListingForm({ onSubmit, user, lang, editing }) {
 }
 
 // ---- Client request form ----
+function QuoteRequestForm({ onSubmit, user, initial, lang }) {
+  const [form, setForm] = useState({
+    type: initial.type,
+    region: initial.region,
+    phone: user?.phone || "",
+    address: "",
+    task: "",
+    hp: "",
+  });
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const pending = useRef(false);
+  const set = (key) => (event) => {
+    const value = event.target.value;
+    setForm((current) => ({ ...current, [key]: value }));
+    setError("");
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (pending.current) return;
+    const contact = form.phone.trim();
+    const address = form.address.trim();
+    const task = form.task.trim();
+    const digits = contact.replace(/\D/g, "");
+    if (!/^[+()\d\s.-]+$/.test(contact) || digits.length < 9 || digits.length > 13) {
+      setError("Вкажіть номер телефону від 9 до 13 цифр.");
+      return;
+    }
+    if (!address || !task || !form.type || !form.region) {
+      setError("Вкажіть техніку, місто, адресу та коротко опишіть роботу.");
+      return;
+    }
+    pending.current = true;
+    setSubmitting(true);
+    try {
+      const comment = [initial.service, `Об’єкт: ${address}`, task].filter(Boolean).join("\n");
+      const ok = await onSubmit({
+        type: form.type,
+        region: form.region === "Інше" ? address.slice(0, 80) : form.region,
+        contact,
+        comment,
+        requesterName: user?.name || "",
+        isPublic: false,
+        hp: form.hp,
+      });
+      if (ok === false) setError("Заявку не надіслано. Спробуйте ще раз або зателефонуйте диспетчеру.");
+    } catch {
+      setError("Не вдалося надіслати заявку. Перевірте з’єднання та спробуйте ще раз.");
+    } finally {
+      pending.current = false;
+      setSubmitting(false);
+    }
+  };
+
+  const equipmentAndCity = (
+    <>
+      <Field label="Яка техніка потрібна">
+        <select required value={form.type} onChange={set("type")} style={inputStyle}>
+          <option value="" disabled>Оберіть техніку</option>
+          {TYPES.map((type) => <option key={type} value={type}>{tType(type, lang)}</option>)}
+        </select>
+      </Field>
+      <Field label="Місто">
+        <select required value={form.region} onChange={set("region")} style={inputStyle}>
+          <option value="" disabled>Оберіть місто</option>
+          {QUOTE_REGIONS.map((region) => <option key={region}>{region}</option>)}
+        </select>
+      </Field>
+    </>
+  );
+  const hasContext = initial.type && initial.region;
+
+  return (
+    <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
+      {hasContext && (
+        <details style={{ display: "grid", color: "#FFE6D0", fontSize: 13 }}>
+          <summary style={{ cursor: "pointer", paddingBlock: 8 }}>{initial.service || tType(form.type, lang)} · {form.region}</summary>
+          <div style={{ display: "grid", gap: 10, paddingTop: 6 }}>{equipmentAndCity}</div>
+        </details>
+      )}
+      {!hasContext && equipmentAndCity}
+      <Field label="Телефон">
+        <input type="tel" autoComplete="tel" required maxLength={32} value={form.phone} onChange={set("phone")} placeholder="+380…" style={inputStyle} />
+      </Field>
+      <Field label="Адреса або район об’єкта">
+        <input required maxLength={140} value={form.address} onChange={set("address")} placeholder="Вулиця, район або населений пункт" style={inputStyle} />
+      </Field>
+      <Field label="Що потрібно зробити?">
+        <textarea required rows={3} maxLength={280} value={form.task} onChange={set("task")} placeholder="Наприклад, вирити котлован і вивезти ґрунт" style={{ ...inputStyle, resize: "vertical" }} />
+      </Field>
+      {!user && <input aria-hidden="true" name="hp_chk" tabIndex={-1} autoComplete="off" value={form.hp} onChange={set("hp")} style={{ position: "absolute", left: "-9999px", width: 1 }} />}
+      {error && <div role="alert"><ErrorText>{error}</ErrorText></div>}
+      <button className="btn-premium-hover" type="submit" disabled={submitting} style={primaryBtn}>
+        {submitting ? "Надсилаємо…" : "Отримати розрахунок"}
+      </button>
+      <div style={{ fontSize: 13, color: "#FFE6D0" }}>Диспетчер уточнить наявність і вартість. Заявка видима диспетчеру.</div>
+    </form>
+  );
+}
+
 function RequestForm({ onSubmit, user, initial, t, lang }) {
   const [form, setForm, draft] = useDraft(`techmaydanchik_draft_request_${user?.id || "guest"}`, {
     type: initial?.type || TYPES[0],
@@ -5966,7 +6086,6 @@ function RequestForm({ onSubmit, user, initial, t, lang }) {
     withOperator: false,
     budget: initial?.budget != null ? String(initial.budget) : "",
     budgetUnit: "зміну",
-    isPublic: true,
     comment: initial?.comment || "",
     contact: user?.phone || "",
     requesterName: user?.name || "",
@@ -5978,6 +6097,7 @@ function RequestForm({ onSubmit, user, initial, t, lang }) {
   const [contactError, setContactError] = useState(false);
   const [dateError, setDateError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [isPublic, setIsPublic] = useState(false);
 
   const isValidContact = (v) => {
     const digits = v.replace(/\D/g, "");
@@ -5995,7 +6115,7 @@ function RequestForm({ onSubmit, user, initial, t, lang }) {
     setNameError(badName);
     if (badContact || badDates || badName || pastDate) return;
     setSubmitting(true);
-    Promise.resolve(onSubmit({ ...form, region: form.region === "Інше" ? (form.customRegion || "Інше") : form.region }))
+    Promise.resolve(onSubmit({ ...form, isPublic: !guest && isPublic, region: form.region === "Інше" ? (form.customRegion || "Інше") : form.region }))
       .then((ok) => {
         if (ok !== false) draft.clear();
       })
@@ -6004,7 +6124,7 @@ function RequestForm({ onSubmit, user, initial, t, lang }) {
 
   return (
     <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <DraftBanner draft={draft} />
+      <DraftBanner draft={{ ...draft, reset: () => { draft.reset(); setIsPublic(false); } }} />
       {initial && !initial.fromModel && (
         <div style={{ fontSize: 12, color: "#FFE3BD", fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif" }}>
           ✨ Заповнено помічником — перевірте і додайте контакт
@@ -6082,7 +6202,7 @@ function RequestForm({ onSubmit, user, initial, t, lang }) {
         </Field>
       </div>
       <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif", fontSize: 13, color: "#FFF1E3", cursor: "pointer" }}>
-        <input type="checkbox" checked={!!form.isPublic} onChange={(e) => setForm((f) => ({ ...f, isPublic: e.target.checked }))} style={{ accentColor: "#FFE3BD", width: 18, height: 18, marginTop: 2 }} />
+        <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} style={{ accentColor: "#FFE3BD", width: 18, height: 18, marginTop: 2 }} />
         <span>
           Вивісити заявку на «Дошці оголошень» — власники зможуть запропонувати свою техніку
           <span style={{ display: "block", fontSize: 11.5, color: "#FFD3B0", marginTop: 2 }}>
