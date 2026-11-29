@@ -5,6 +5,7 @@ import { CountUp } from "./motion/index.jsx";
 import { fmtDate, fmtPeriod, fmtDateTime, todayLocal, unitLabel } from "./services/deals.js";
 import { summaryLine } from "./listingSpecs.js";
 import { CardCarousel } from "./PhotoGallery.jsx";
+import { matchesRequestRegion } from "../shared/rental-areas.js";
 
 const FONT = "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif";
 const GREEN = "#B9F6CA";
@@ -149,7 +150,7 @@ export function DealsSection({ req, listings, users = [], allBookings, onPropose
       return { l, busyUntil, blocked: !l.available || !!busyUntil };
     })
     .sort((a, b) => {
-      const rank = (x) => (x.l.id === req.listingId ? 0 : 1) + (x.blocked ? 10 : 0) + (x.l.region === req.region ? 0 : 2);
+      const rank = (x) => (x.l.id === req.listingId ? 0 : 1) + (x.blocked ? 10 : 0) + (matchesRequestRegion(req.region, x.l.region) ? 0 : 2);
       return rank(a) - rank(b) || a.l.price - b.l.price;
     });
 
