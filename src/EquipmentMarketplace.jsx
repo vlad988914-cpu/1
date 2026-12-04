@@ -6011,7 +6011,10 @@ function LandingRequestForm({ onSubmit, user, initial }) {
     setForm((current) => ({ ...current, [key]: value }));
     setError("");
   };
-  const toggle = (key) => setPicked((current) => (current.includes(key) ? current.filter((k) => k !== key) : [...current, key]));
+  const toggle = (key) => {
+    setPicked((current) => (current.includes(key) ? current.filter((k) => k !== key) : [...current, key]));
+    setError("");
+  };
 
   const submit = async (event) => {
     event.preventDefault();
@@ -6021,7 +6024,8 @@ function LandingRequestForm({ onSubmit, user, initial }) {
     const task = form.task.trim();
     const digits = contact.replace(/\D/g, "");
     if (!/^[+()\d\s.-]+$/.test(contact) || digits.length < 9 || digits.length > 13) return setError("Вкажіть номер телефону від 9 до 13 цифр.");
-    if (place.length < 2 || !task) return setError("Вкажіть населений пункт або район і коротко опишіть роботу.");
+    if (!picked.length && !task) return setError("Оберіть варіант робіт або коротко напишіть, що потрібно.");
+    if (place.length < 2) return setError("Вкажіть населений пункт або район.");
     if (form.dateFrom && form.dateTo && form.dateTo < form.dateFrom) return setError("Кінцева дата не може бути раніше за початкову.");
     if (form.dateFrom && form.dateFrom < deals.todayLocal()) return setError("Оберіть сьогоднішню або пізнішу дату.");
     const chosen = [...SERVICES, UNSURE].filter((s) => picked.includes(s.key));
@@ -6062,18 +6066,26 @@ function LandingRequestForm({ onSubmit, user, initial }) {
       <Field label="Населений пункт або район">
         <input maxLength={80} value={form.place} onChange={set("place")} style={inputStyle} />
       </Field>
-      <Field label="Що потрібно зробити?">
-        <textarea rows={3} maxLength={200} value={form.task} onChange={set("task")} placeholder="Наприклад, вирити котлован і вивезти ґрунт" style={{ ...inputStyle, resize: "vertical" }} />
+      <div role="group" aria-label="Що потрібно зробити?">
+        <div style={{ color: "#FFE6D0", fontSize: 14, marginBottom: 8 }}>Що потрібно? Натисніть один або кілька варіантів</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {[...SERVICES, UNSURE].map((s) => {
+            const on = picked.includes(s.key);
+            return (
+              <button key={s.key} type="button" aria-pressed={on} onClick={() => toggle(s.key)}
+                style={{ minHeight: 44, padding: "8px 14px", borderRadius: 12, cursor: "pointer", font: "inherit", fontSize: 14, textAlign: "left", color: "#fff", background: on ? "#1D5FD6" : "rgba(0,0,0,0.22)", border: `2px solid ${on ? "#9CC0FF" : "rgba(255,230,208,0.5)"}` }}>
+                {on ? "✓ " : ""}{s.name}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <Field label="Допишіть деталі (необов’язково)">
+        <textarea rows={2} maxLength={200} value={form.task} onChange={set("task")} placeholder="Наприклад, вирити котлован і вивезти ґрунт" style={{ ...inputStyle, resize: "vertical" }} />
       </Field>
-      <details open={picked.length > 0} style={{ color: "#FFE6D0", fontSize: 14 }}>
-        <summary style={{ cursor: "pointer", paddingBlock: 8 }}>Додатково: послуги, дати, обсяг{picked.length ? ` (обрано: ${picked.length})` : ""}</summary>
+      <details style={{ color: "#FFE6D0", fontSize: 14 }}>
+        <summary style={{ cursor: "pointer", paddingBlock: 8 }}>Додатково: дати, обсяг</summary>
         <div style={{ display: "grid", gap: 10, paddingTop: 6 }}>
-          {[...SERVICES, UNSURE].map((s) => (
-            <label key={s.key} style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 32 }}>
-              <input type="checkbox" checked={picked.includes(s.key)} onChange={() => toggle(s.key)} style={{ width: 18, height: 18 }} />
-              {s.name}
-            </label>
-          ))}
           <Field label="Потрібно з">
             <input type="date" min={deals.todayLocal()} value={form.dateFrom} onChange={set("dateFrom")} style={inputStyle} />
           </Field>
