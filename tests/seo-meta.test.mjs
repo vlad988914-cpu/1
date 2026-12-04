@@ -84,7 +84,6 @@ test("home text names no city without a dedicated page", async () => {
 
 test("rental pages open the quote form with city and equipment", () => {
   const cases = [
-    ["ekskavator-mykolaiv", "Екскаватор", "Миколаїв"],
     ["gidromolot-mykolaiv", "Гідромолот", "Миколаїв"],
     ["samoskyd-ochakiv", "Самоскид", "Очаків"],
     ["droblennya-betonu", "Екскаватор", "Миколаїв", "concrete-crushing"],
@@ -101,6 +100,19 @@ test("rental pages open the quote form with city and equipment", () => {
       assert.equal(params.get("requestService"), service ?? null);
     }
   }
+});
+
+test("excavator Mykolaiv landing keeps city, equipment and chosen service in every request link", () => {
+  const html = readFileSync(join(ROOT, "orenda", "ekskavator-mykolaiv", "index.html"), "utf8");
+  const links = [...html.matchAll(/href="(\/\?request=1[^"]*)"/g)].map(([, href]) => new URL(href.replaceAll("&amp;", "&"), "https://www.tehmaydan.com").searchParams);
+  for (const params of links) {
+    assert.equal(params.get("quote"), "1");
+    assert.equal(params.get("requestType"), "Екскаватор");
+    assert.equal(params.get("requestCity"), "Миколаїв");
+    assert.equal(params.get("requestPage"), "ekskavator-mykolaiv");
+  }
+  assert.deepEqual([...new Set(links.map((p) => p.get("requestServices")).filter(Boolean))].sort(), ["crush", "earth", "haul", "lift", "mini", "tractor", "unsure"]);
+  assert.match(html, /<link rel="canonical" href="https:\/\/www\.tehmaydan\.com\/orenda\/ekskavator-mykolaiv\/">/);
 });
 
 test("rental area pages are linked and pass their region and equipment to the quote form", () => {
