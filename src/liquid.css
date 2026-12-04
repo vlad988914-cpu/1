@@ -39,15 +39,21 @@ button[style*="border-radius: 980px"]:focus-visible, .hero-pill:focus-visible, .
 .mk-strip .mk-link {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 9px 16px; border-radius: 980px; font-size: 14px; color: #FFF4E6; text-decoration: none;
-  border: 1px solid rgba(255,227,189,.55); background: rgba(0,0,0,.18);
-  transition: background .2s, border-color .2s, transform .2s;
+  border: 1px solid rgba(255,227,189,.7); background: rgba(0,0,0,.18);
+  transition: background .2s, border-color .2s, color .2s, box-shadow .2s, transform .2s;
   cursor: pointer;
 }
 .mk-strip .mk-link::after { content: "→"; transition: transform .2s; }
-.mk-strip .mk-link:hover { background: rgba(255,214,160,.22); border-color: #FFD3B0; transform: translateY(-1px); }
-.mk-strip .mk-link:hover::after { transform: translateX(3px); }
+.mk-strip .mk-link:hover,
+.mk-strip .mk-link:active {
+  background: linear-gradient(135deg, #FFD9A8, #FFA55C); border-color: #FFE3BD; color: #2A1408;
+  box-shadow: 0 6px 18px rgba(255,165,92,.45); transform: translateY(-2px);
+}
+.mk-strip .mk-link:hover::after, .mk-strip .mk-link:active::after { transform: translateX(4px); }
 .mk-strip .mk-link:focus-visible { outline: 2px solid #FFD3B0; outline-offset: 3px; }
 .mk-strip .glass-cta { cursor: pointer; }
+.mk-strip .glass-cta:hover { filter: brightness(1.22) saturate(1.2); box-shadow: 0 0 0 1px rgba(255,227,189,.75), 0 8px 24px rgba(255,165,92,.5); }
+@media (prefers-reduced-motion: reduce) { .mk-strip .mk-link, .mk-strip .mk-link::after { transition: none; } .mk-strip .mk-link:hover { transform: none; } }
 
 /* білі «пілюлі» героя → скло */
 .hero-pill {
