@@ -3500,6 +3500,24 @@ export default function EquipmentMarketplace() {
         </div>
       </header>
 
+      {/* Блок для Миколаєва: одна смуга під шапкою, щоб клієнт одразу бачив свій регіон */}
+      <div className="mk-strip" style={{ maxWidth: 1100, margin: "0 auto", padding: "16px 20px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16, borderBottom: "1px solid rgba(255,227,189,0.25)" }}>
+        <div style={{ flex: "1 1 420px", minWidth: 260 }}>
+          <div style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif", fontWeight: 600, fontSize: 18, color: "#FFF4E6", marginBottom: 4 }}>
+            {t("mk_title")}
+          </div>
+          <p style={{ fontSize: 14, color: "#FFE6D0", lineHeight: 1.45, margin: 0 }}>{t("mk_sub")}</p>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+          <a href="tel:+380981319725" className="glass-cta" data-magnetic style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
+            {t("mk_call")}
+          </a>
+          <a href="/orenda/ekskavator-mykolaiv/" style={{ fontSize: 13, color: "#FFE6D0", textDecoration: "underline", textUnderlineOffset: 4 }}>
+            {t("mk_link")}
+          </a>
+        </div>
+      </div>
+
       {/* Перший екран: «Техніка зблизька». Прокрутка веде камеру по екскаватору; перший етап — заголовок, пошук і кнопки */}
       <ScrollStory
         hideCorner={!!(showRequestForm || showAuthForm || showAddForm || editListing || detailListing || modelId || bookingListing || respondingWanted || showInbox || showNotifications || showProfile || showMyRequests || aiOpen || dispatcherViewRequest || role !== "client" || (user && user.role === "dispatcher"))}
@@ -3564,20 +3582,6 @@ export default function EquipmentMarketplace() {
             {typedIntro}
             {!typedIntroDone && <span className="typewriter-cursor" />}
           </p>
-          <div className="mo-in ss-l" style={{ "--i": 2, maxWidth: 480, margin: "0 auto 24px", padding: "16px 18px", border: "1px solid rgba(255,227,189,0.35)", borderRadius: 10, background: "rgba(0,0,0,0.18)" }}>
-            <div style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif", fontWeight: 600, fontSize: 17, color: "#FFF4E6", marginBottom: 6 }}>
-              {t("mk_title")}
-            </div>
-            <p style={{ fontSize: 14, color: "#FFE6D0", lineHeight: 1.45, margin: "0 0 14px" }}>{t("mk_sub")}</p>
-            <a href="tel:+380981319725" className="glass-cta" data-magnetic style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
-              {t("mk_call")}
-            </a>
-            <div style={{ marginTop: 12 }}>
-              <a href="/orenda/ekskavator-mykolaiv/" style={{ fontSize: 13, color: "#FFE6D0", textDecoration: "underline", textUnderlineOffset: 4 }}>
-                {t("mk_link")}
-              </a>
-            </div>
-          </div>
           <form
             className="mo-in ss-l"
             onSubmit={(e) => {
