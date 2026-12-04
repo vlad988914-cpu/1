@@ -1801,7 +1801,8 @@ export default function EquipmentMarketplace() {
     const res = await deals.submitGuestRequest({ ...data, requesterName: data.requesterName || "Клієнт" });
     if (!res.ok) {
       flashToast(deals.reasonText(res));
-      return false;
+      // посадкова форма показує причину прямо над кнопкою
+      return data.landing ? `${deals.reasonText(res)} (${res.message || res.reason})` : false;
     }
     trackLead(res.request_id ?? null); // request_id=0 — пастка для ботів
     setAiPrefill(null);
@@ -1837,7 +1838,7 @@ export default function EquipmentMarketplace() {
     } catch (e) {
       console.error("Supabase insert (requests) failed:", e.message || e);
       flashToast("Не вдалося надіслати заявку: " + (e.message || "перевірте з'єднання"));
-      return false;
+      return data.landing ? e.message || false : false;
     }
     deals.notifyDispatcher(data); // Telegram диспетчера (лише для тих, хто увійшов)
     trackLead();
@@ -6048,7 +6049,7 @@ function LandingRequestForm({ onSubmit, user, initial }) {
         isPublic: false,
         hp: form.hp,
       });
-      if (ok === false) setError("Заявку не надіслано. Спробуйте ще раз або зателефонуйте диспетчеру.");
+      if (ok === false || typeof ok === "string") setError(`Заявку не надіслано. Спробуйте ще раз або зателефонуйте диспетчеру.${typeof ok === "string" ? " Причина: " + ok : ""}`);
     } catch {
       setError("Не вдалося надіслати заявку. Перевірте з’єднання та спробуйте ще раз.");
     } finally {
