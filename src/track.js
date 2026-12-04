@@ -29,4 +29,8 @@ export function trackLead(requestId) {
   }
 }
 export const trackCall = () => send(LABEL_CALL, "phone_call_click");
+// Відкриття форми — окрема подія, не конверсія. Жодних даних заявки.
+export function trackFormOpen() {
+  try { window.gtag?.("event", "request_form_open"); } catch { /* трекінг не ламає сайт */ }
+}
 export const trackSignup = () => send(LABEL_SIGNUP, "sign_up");

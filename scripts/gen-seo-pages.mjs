@@ -5,6 +5,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { GROUPS } from "../shared/models-data.js";
 import { RENTAL_AREAS } from "../shared/rental-areas.js";
+import { landing, landingCss } from "./landing-ekskavator.mjs";
+import { LANDING_PAGE } from "../shared/landing-services.js";
 
 const SITE = (process.env.SITE_URL || "https://www.tehmaydan.com").replace(/\/$/, "");
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
@@ -139,7 +141,7 @@ a.mk-hl{display:inline-flex;align-items:center;gap:.3em;padding:.15em .7em .15em
 @media(prefers-reduced-motion:reduce){body:before,body:after,h1,.nw,.rel-h,.mk-chisel{animation:none}.rvp{opacity:1;transform:none;transition:none}.btn,.orow,.mrow,.grid a,.rel a,.rel a:before{transition:none}}
 footer{border-top:1px solid rgba(255,160,90,.3);margin-top:60px;padding:28px 0 48px;color:#FFD3AE;font-size:14px}details{border-top:1px solid rgba(255,170,90,.3);padding:14px 0}summary{cursor:pointer;font-weight:700}details[open] summary{color:#FFB81C}`;
 
-function page({ path, title, desc, h1, body, crumbs, ld, back, headCta, requestHref }) {
+function page({ path, title, desc, h1, body, crumbs, ld, back, headCta, requestHref, extraCss = "", extraEnd = "" }) {
   const headerCta = headCta || ["Залишити заявку", requestHref || "/?request=1"];
   const url = `${SITE}${path}`;
   const bc = { "@type": "BreadcrumbList", itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c[0], item: `${SITE}${c[1]}` })) };
@@ -147,18 +149,20 @@ function page({ path, title, desc, h1, body, crumbs, ld, back, headCta, requestH
 <title>${esc(title)}</title><meta name="description" content="${esc(checkDesc(desc))}"><link rel="canonical" href="${url}"><meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#3A1405"><meta property="og:type" content="website"><meta property="og:locale" content="uk_UA"><meta property="og:site_name" content="ТехМайданчик"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/story/poster.jpg">
 <meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="manifest" href="/manifest.webmanifest">
-<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": [bc, ...ld] })}</script><style>${css}</style><script async src="https://www.googletagmanager.com/gtag/js?id=AW-18540775028"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","AW-18540775028");document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="tel:"]');if(a){gtag("event","phone_call_click");gtag("event","conversion",{send_to:"AW-18540775028/7OaLCOeh58AdEPSM94hF"})}})</script>${PH}${requestHref ? '<script defer src="/request-attribution.js"></script>' : ""}</head>
+<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": [bc, ...ld] })}</script><style>${css}${extraCss}</style><script async src="https://www.googletagmanager.com/gtag/js?id=AW-18540775028"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","AW-18540775028");document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href^="tel:"]');if(a){gtag("event","phone_call_click");gtag("event","conversion",{send_to:"AW-18540775028/7OaLCOeh58AdEPSM94hF"})}})</script>${PH}${requestHref ? '<script defer src="/request-attribution.js"></script>' : ""}</head>
 <body><header><div class="w"><a class="logo" href="/">ТЕХ<b>МАЙДАНЧИК</b></a><a class="btn" href="${esc(headerCta[1])}">${esc(headerCta[0])}</a></div></header>
 <main class="w">${back ? `<a class="back" href="/">← На головну</a>` : ""}<nav class="bc" aria-label="Навігація">${crumbs.map((c, i) => (i < crumbs.length - 1 ? `<a href="${c[1]}">${esc(c[0])}</a> / ` : esc(c[0]))).join("")}</nav>
-<h1>${esc(h1)}</h1>${body}</main>
+<h1>${esc(h1)}</h1>${body}</main>${extraEnd}
 <footer><div class="w"><p><a href="/">ТехМайданчик</a> — біржа будівельної техніки. Диспетчер, Миколаїв: <a href="tel:${PHONE}">${PHONE_FMT}</a>, <a href="mailto:${EMAIL}">${EMAIL}</a>.</p><p><a href="/orenda/">Уся техніка</a> · <a href="/vlasnykam/">Власникам техніки</a> · <a href="https://share.google/pR0mdWI94lEWL1dFs" target="_blank" rel="noopener">Ми на Google Картах</a> · <a href="/api/tg-subscribe?role=clients" rel="noopener">Новини в Telegram</a></p></div></footer><script>(function(){var d=document;if(!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion:reduce)").matches)return;var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{rootMargin:"0px 0px -6% 0px",threshold:.08});var n=0;function rv(){d.querySelectorAll("main h2,main .mrow,main .box,main .grid li,main details,main .orow,main ol li,main nav.bc").forEach(function(e){if(e.dataset.rv)return;e.dataset.rv=1;e.classList.add("rvp");e.style.transitionDelay=Math.min((n++%6)*60,300)+"ms";io.observe(e)})}window.__rv=rv;rv();new MutationObserver(rv).observe(d.querySelector("main"),{childList:true,subtree:true})})()</script></body></html>`;
 }
-const rentRequest = ({ type, city, area, service } = {}) => {
+const rentRequest = ({ type, city, area, service, page, services } = {}) => {
   const params = new URLSearchParams({ request: "1", quote: "1" });
   if (type) params.set("requestType", type);
   if (city) params.set("requestCity", city);
   if (area) params.set("requestArea", area);
   if (service) params.set("requestService", service);
+  if (page) params.set("requestPage", page);
+  if (services) params.set("requestServices", services);
   return `/?${params}`;
 };
 const cta = (t = "Залишити заявку", href = "/?request=1") => `<p><a class="btn" href="${esc(href)}">${t}</a> <a class="btn o" href="tel:${PHONE}">${PHONE_FMT}</a></p>`;
@@ -235,6 +239,12 @@ for (const c of CATS) {
 <h2>Що вказати в заявці</h2><ul><li>Адреса або район об'єкта ${ci.loc}.</li><li>Дати й орієнтовна тривалість робіт.</li>${c.pick.map((t) => `<li>${esc(t[0].toUpperCase() + t.slice(1))}</li>`).join("")}</ul>${howto}${faqHtml(faq)}
 <h2 class="rel-h">Інша техніка ${ci.loc}</h2><ul class="grid rel">${CATS.filter((x) => x !== c).map((x) => `<li><a href="/orenda/${x.slug}-${ci.slug}/">${x.name} ${ci.loc}</a></li>`).join("")}</ul>
 ${ci.slug === "mykolaiv" ? `<p class="mk-note">Також у Миколаєві та області: роторна дробарка на екскаваторі, бетонні плити на щебінь прямо на майданчику — <a class="mk-hl" href="/orenda/droblennya-betonu/"><svg class="mk-hammer" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="1" width="10" height="8" rx="2" fill="currentColor"/><rect x="11" y="0" width="2" height="2" fill="currentColor"/><g class="mk-chisel"><rect x="10" y="9" width="4" height="8" fill="currentColor"/><polygon points="8.5,17 15.5,17 12,23" fill="currentColor"/></g></svg>замовити дроблення бетону</a>.</p>` : ""}<p><a href="${path}">Оренда ${c.gen} в Україні</a></p>`;
+    if (`${c.slug}-${ci.slug}` === LANDING_PAGE) {
+      const land = landing({ esc, rentRequest, phone: PHONE, faqHtml, faq });
+      const rest = body2.slice(body2.indexOf('<h2 class="rel-h">'));
+      write(p2, page({ path: p2, requestHref: land.requestHref, headCta: ["Розрахувати вартість", land.requestHref], title: `Оренда ${c.gen} ${ci.loc} — ТехМайданчик`, desc: cityDesc(c, ci), h1: "Екскаватор з оператором у Миколаєві", body: land.body + rest, extraCss: landingCss, extraEnd: land.bar, crumbs: [["Головна", "/"], ["Оренда техніки", "/orenda/"], [`Оренда ${c.gen}`, path], [ci.name, p2]], ld: [svc(`Оренда ${c.gen} ${ci.loc}`, ci.name, p2), faqLd(faq)] }));
+      continue;
+    }
     write(p2, page({ requestHref, path: p2, title: `Оренда ${c.gen} ${ci.loc} — ТехМайданчик`, desc: cityDesc(c, ci), h1: `Оренда ${c.gen} ${ci.loc}`, body: body2, crumbs: [["Головна", "/"], ["Оренда техніки", "/orenda/"], [`Оренда ${c.gen}`, path], [ci.name, p2]], ld: [svc(`Оренда ${c.gen} ${ci.loc}`, ci.name, p2), faqLd(faq)] }));
   }
 }

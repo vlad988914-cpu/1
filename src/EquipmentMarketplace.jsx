@@ -1,4 +1,4 @@
-import { trackLead, trackSignup } from "./track.js";
+import { trackLead, trackSignup, trackCall, trackFormOpen } from "./track.js";
 import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "./supabaseClient";
@@ -10,6 +10,7 @@ import { ListingReviews } from "./reviews.jsx";
 import { GROUPS as MODEL_GROUPS } from "../shared/models-data.js";
 import { HOME_SEO } from "../shared/home-seo.js";
 import { RENTAL_AREAS } from "../shared/rental-areas.js";
+import { LANDING_PAGE, SERVICES, UNSURE, buildComment } from "../shared/landing-services.js";
 import HeaderForge from "./forge/Forge.jsx";
 import ScrollStory from "./story/ScrollStory.jsx";
 import PhotoGallery from "./PhotoGallery.jsx";
@@ -1621,9 +1622,11 @@ export default function EquipmentMarketplace() {
       type: TYPES.includes(type) ? type : "",
       region: QUOTE_AREAS.includes(area) ? area : QUOTE_CITIES.includes(city) ? city : "",
       service,
+      landing: q.get("requestPage") === LANDING_PAGE,
+      services: (q.get("requestServices") || "").split(",").filter((key) => [...SERVICES, UNSURE].some((s) => s.key === key)),
     } : null;
 
-    for (const key of ["request", "quote", "requestType", "requestCity", "requestArea", "requestService"]) q.delete(key);
+    for (const key of ["request", "quote", "requestType", "requestCity", "requestArea", "requestService", "requestPage", "requestServices"]) q.delete(key);
     history.replaceState(history.state, "", url);
     openRequestForm(prefill);
   }, [authReady]); // eslint-disable-line
@@ -1802,7 +1805,7 @@ export default function EquipmentMarketplace() {
     }
     trackLead(res.request_id ?? null); // request_id=0 — пастка для ботів
     setAiPrefill(null);
-    setGuestDone({ name: data.requesterName });
+    setGuestDone({ name: data.requesterName, landing: !!data.landing });
     return true;
   };
 
@@ -1838,8 +1841,13 @@ export default function EquipmentMarketplace() {
     }
     deals.notifyDispatcher(data); // Telegram диспетчера (лише для тих, хто увійшов)
     trackLead();
-    setShowRequestForm(false);
     setAiPrefill(null);
+    if (data.landing) {
+      setGuestDone({ name: data.requesterName, landing: true, account: true });
+      setTimeout(loadClientData, 600);
+      return true;
+    }
+    setShowRequestForm(false);
     flashToast(data.isPublic ? "Заявку прийнято й вивішено на «Дошці оголошень». Відгуки — у «Моєму кабінеті»" : "Заявку прийнято. Хід і відповіді — у «Моєму кабінеті»");
     setTimeout(() => {
       loadClientData();
@@ -4114,14 +4122,21 @@ export default function EquipmentMarketplace() {
           }}
           title={guestDone ? "Заявку прийнято" : aiPrefill?.quickQuote ? "Розрахунок вартості" : t("request_title")}
         >
-          {guestDone ? (
+          {guestDone?.landing ? (
+            <div role="status" style={{ display: "grid", gap: 14 }}>
+              <p style={{ margin: 0, color: "#FFF1E3" }}>Заявку отримано. Диспетчер уточнить наявність техніки та вартість.</p>
+              <button type="button" onClick={() => { setShowRequestForm(false); setGuestDone(null); }} style={primaryBtn}>Закрити</button>
+            </div>
+          ) : guestDone ? (
             <GuestRequestDone
               name={guestDone.name}
               onClose={() => { setShowRequestForm(false); setGuestDone(null); }}
               onRegister={() => { setShowRequestForm(false); setGuestDone(null); setShowAuthForm(true); }}
             />
           ) : (
-            aiPrefill?.quickQuote ? (
+            aiPrefill?.landing ? (
+              <LandingRequestForm onSubmit={handleSubmitRequest} user={user} initial={aiPrefill} />
+            ) : aiPrefill?.quickQuote ? (
               <QuoteRequestForm onSubmit={handleSubmitRequest} user={user} initial={aiPrefill} lang={lang} />
             ) : (
               <RequestForm onSubmit={handleSubmitRequest} user={user} initial={aiPrefill} t={t} lang={lang} />
@@ -5983,6 +5998,104 @@ function AddListingForm({ onSubmit, user, lang, editing }) {
 }
 
 // ---- Client request form ----
+// Форма з посадкової сторінки екскаватора: телефон, населений пункт і опис; решта — за бажанням.
+function LandingRequestForm({ onSubmit, user, initial }) {
+  const [form, setForm] = useState({ phone: user?.phone || "", place: initial.region || "", task: "", dateFrom: "", dateTo: "", volume: "", hp: "" });
+  const [picked, setPicked] = useState(initial.services || []);
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const pending = useRef(false);
+  useEffect(() => { trackFormOpen(); }, []);
+  const set = (key) => (event) => {
+    const value = event.target.value;
+    setForm((current) => ({ ...current, [key]: value }));
+    setError("");
+  };
+  const toggle = (key) => setPicked((current) => (current.includes(key) ? current.filter((k) => k !== key) : [...current, key]));
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (pending.current) return;
+    const contact = form.phone.trim();
+    const place = form.place.trim();
+    const task = form.task.trim();
+    const digits = contact.replace(/\D/g, "");
+    if (!/^[+()\d\s.-]+$/.test(contact) || digits.length < 9 || digits.length > 13) return setError("Вкажіть номер телефону від 9 до 13 цифр.");
+    if (place.length < 2 || !task) return setError("Вкажіть населений пункт або район і коротко опишіть роботу.");
+    if (form.dateFrom && form.dateTo && form.dateTo < form.dateFrom) return setError("Кінцева дата не може бути раніше за початкову.");
+    if (form.dateFrom && form.dateFrom < deals.todayLocal()) return setError("Оберіть сьогоднішню або пізнішу дату.");
+    const chosen = [...SERVICES, UNSURE].filter((s) => picked.includes(s.key));
+    let source = {};
+    try { source = JSON.parse(sessionStorage.getItem("tm_attribution")) || {}; } catch {}
+    for (const [key, value] of new URLSearchParams(window.location.search)) source[key] = value.slice(0, 200);
+    pending.current = true;
+    setSubmitting(true);
+    try {
+      const ok = await onSubmit({
+        landing: true,
+        type: chosen[0]?.type || initial.type || "Екскаватор",
+        region: QUOTE_CITIES.find((city) => city.toLowerCase() === place.toLowerCase()) || place.slice(0, 80),
+        contact,
+        comment: buildComment({ services: chosen.map((s) => s.name), place, task, volume: form.volume.trim() }, source),
+        dateFrom: form.dateFrom,
+        dateTo: form.dateTo,
+        withOperator: true,
+        requesterName: user?.name || "",
+        isPublic: false,
+        hp: form.hp,
+      });
+      if (ok === false) setError("Заявку не надіслано. Спробуйте ще раз або зателефонуйте диспетчеру.");
+    } catch {
+      setError("Не вдалося надіслати заявку. Перевірте з’єднання та спробуйте ще раз.");
+    } finally {
+      pending.current = false;
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    // ph-no-capture: телефон і текст заявки не потрапляють в аналітику
+    <form className="ph-no-capture" noValidate onSubmit={submit} style={{ display: "grid", gap: 12 }}>
+      <Field label="Телефон">
+        <input type="tel" autoComplete="tel" maxLength={32} value={form.phone} onChange={set("phone")} placeholder="+380…" style={inputStyle} />
+      </Field>
+      <Field label="Населений пункт або район">
+        <input maxLength={80} value={form.place} onChange={set("place")} style={inputStyle} />
+      </Field>
+      <Field label="Що потрібно зробити?">
+        <textarea rows={3} maxLength={200} value={form.task} onChange={set("task")} placeholder="Наприклад, вирити котлован і вивезти ґрунт" style={{ ...inputStyle, resize: "vertical" }} />
+      </Field>
+      <details open={picked.length > 0} style={{ color: "#FFE6D0", fontSize: 14 }}>
+        <summary style={{ cursor: "pointer", paddingBlock: 8 }}>Додатково: послуги, дати, обсяг{picked.length ? ` (обрано: ${picked.length})` : ""}</summary>
+        <div style={{ display: "grid", gap: 10, paddingTop: 6 }}>
+          {[...SERVICES, UNSURE].map((s) => (
+            <label key={s.key} style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 32 }}>
+              <input type="checkbox" checked={picked.includes(s.key)} onChange={() => toggle(s.key)} style={{ width: 18, height: 18 }} />
+              {s.name}
+            </label>
+          ))}
+          <Field label="Потрібно з">
+            <input type="date" min={deals.todayLocal()} value={form.dateFrom} onChange={set("dateFrom")} style={inputStyle} />
+          </Field>
+          <Field label="По">
+            <input type="date" min={form.dateFrom || deals.todayLocal()} value={form.dateTo} onChange={set("dateTo")} style={inputStyle} />
+          </Field>
+          <Field label="Приблизний обсяг">
+            <input maxLength={40} value={form.volume} onChange={set("volume")} placeholder="Наприклад, 30 м³ або 1 зміна" style={inputStyle} />
+          </Field>
+        </div>
+      </details>
+      {!user && <input aria-hidden="true" name="hp_chk" tabIndex={-1} autoComplete="off" value={form.hp} onChange={set("hp")} style={{ position: "absolute", left: "-9999px", width: 1 }} />}
+      {error && <div role="alert"><ErrorText>{error}</ErrorText></div>}
+      <button className="btn-premium-hover" type="submit" disabled={submitting} style={primaryBtn}>
+        {submitting ? "Надсилаємо…" : "Отримати розрахунок"}
+      </button>
+      <a href="tel:+380981319725" onClick={trackCall} style={{ color: "#FFE3BD", textAlign: "center", paddingBlock: 8 }}>Подзвонити: +380 98 131 97 25</a>
+      <div style={{ fontSize: 13, color: "#FFE6D0" }}>Диспетчер уточнить наявність техніки та вартість. Вибір послуг нічого не бронює.</div>
+    </form>
+  );
+}
+
 function QuoteRequestForm({ onSubmit, user, initial, lang }) {
   const [form, setForm] = useState({
     type: initial.type,
