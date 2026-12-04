@@ -78,6 +78,10 @@ const TRANSLATIONS = {
     hero_search_btn: "Знайти",
     hero_cta_client: "Шукаю техніку",
     hero_cta_owner: "Здаю техніку в оренду",
+    mk_title: "Спецтехніка з оператором у Миколаєві та області",
+    mk_sub: "Копаємо котловани й траншеї, вивозимо ґрунт, дробимо бетон. Можна замовити одну машину або кілька робіт на об’єкті.",
+    mk_call: "Подзвонити диспетчеру",
+    mk_link: "Роботи та розрахунок без реєстрації",
     viewer_label: "3D-модель у каталозі",
     viewer_title: "CAT M320 — покрутіть самі",
     viewer_hint: "🖱️ Потягніть, щоб покрутити",
@@ -165,6 +169,10 @@ const TRANSLATIONS = {
     hero_search_btn: "Найти",
     hero_cta_client: "Ищу технику",
     hero_cta_owner: "Сдаю технику в аренду",
+    mk_title: "Спецтехника с оператором в Николаеве и области",
+    mk_sub: "Копаем котлованы и траншеи, вывозим грунт, дробим бетон. Можно заказать одну машину или несколько работ на объекте.",
+    mk_call: "Позвонить диспетчеру",
+    mk_link: "Работы и расчёт без регистрации",
     viewer_label: "3D-модель в каталоге",
     viewer_title: "CAT M320 — покрутите сами",
     viewer_hint: "🖱️ Потяните, чтобы покрутить",
@@ -252,6 +260,10 @@ const TRANSLATIONS = {
     hero_search_btn: "Search",
     hero_cta_client: "Find equipment",
     hero_cta_owner: "Rent out equipment",
+    mk_title: "Equipment with operator in Mykolaiv and region",
+    mk_sub: "We dig foundation pits and trenches, haul soil, crush concrete. Book one machine or several jobs on site.",
+    mk_call: "Call the dispatcher",
+    mk_link: "Work and quote without sign-up",
     viewer_label: "3D model in the catalog",
     viewer_title: "CAT M320 — spin it yourself",
     viewer_hint: "🖱️ Drag to rotate",
@@ -3552,6 +3564,20 @@ export default function EquipmentMarketplace() {
             {typedIntro}
             {!typedIntroDone && <span className="typewriter-cursor" />}
           </p>
+          <div className="mo-in ss-l" style={{ "--i": 2, maxWidth: 480, margin: "0 auto 24px", padding: "16px 18px", border: "1px solid rgba(255,227,189,0.35)", borderRadius: 10, background: "rgba(0,0,0,0.18)" }}>
+            <div style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif", fontWeight: 600, fontSize: 17, color: "#FFF4E6", marginBottom: 6 }}>
+              {t("mk_title")}
+            </div>
+            <p style={{ fontSize: 14, color: "#FFE6D0", lineHeight: 1.45, margin: "0 0 14px" }}>{t("mk_sub")}</p>
+            <a href="tel:+380981319725" className="glass-cta" data-magnetic style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
+              {t("mk_call")}
+            </a>
+            <div style={{ marginTop: 12 }}>
+              <a href="/orenda/ekskavator-mykolaiv/" style={{ fontSize: 13, color: "#FFE6D0", textDecoration: "underline", textUnderlineOffset: 4 }}>
+                {t("mk_link")}
+              </a>
+            </div>
+          </div>
           <form
             className="mo-in ss-l"
             onSubmit={(e) => {
