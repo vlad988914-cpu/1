@@ -36,6 +36,21 @@ button[style*="border-radius: 980px"]:focus-visible, .hero-pill:focus-visible, .
   padding-left: 14px; border-left: 4px solid #FFA55C; margin-bottom: 6px;
 }
 .mk-strip .mk-sub { font-size: 15px; line-height: 1.45; color: #FFE6D0; margin: 0; }
+/* Текстовий блок смуги теж клікабельний: при наведенні підсвічується і веде на сторінку Миколаєва */
+.mk-strip .mk-text {
+  display: block; color: inherit; text-decoration: none; cursor: pointer;
+  padding: 8px 12px; margin: -8px -12px; border-radius: 14px;
+  border: 1px solid transparent; background: transparent;
+  transition: background .2s, border-color .2s, box-shadow .2s, transform .2s;
+}
+.mk-strip .mk-text .mk-title { transition: border-color .2s, color .2s, padding-left .2s; }
+.mk-strip .mk-text:hover, .mk-strip .mk-text:active {
+  background: rgba(255,165,92,.2); border-color: rgba(255,211,176,.75);
+  box-shadow: 0 6px 20px rgba(255,165,92,.3); transform: translateY(-2px);
+}
+.mk-strip .mk-text:hover .mk-title, .mk-strip .mk-text:active .mk-title { color: #fff; border-left-color: #FFD9A8; padding-left: 20px; }
+.mk-strip .mk-text:focus-visible { outline: 2px solid #FFD3B0; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .mk-strip .mk-text, .mk-strip .mk-text .mk-title { transition: none; } .mk-strip .mk-text:hover { transform: none; } }
 .mk-strip .mk-link {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 9px 16px; border-radius: 980px; font-size: 14px; color: #FFF4E6; text-decoration: none;

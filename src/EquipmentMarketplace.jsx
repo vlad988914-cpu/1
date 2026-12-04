@@ -3502,10 +3502,10 @@ export default function EquipmentMarketplace() {
 
       {/* Блок для Миколаєва: одна смуга під шапкою, щоб клієнт одразу бачив свій регіон */}
       <div className="mk-strip" style={{ maxWidth: 1100, margin: "0 auto", padding: "16px 20px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16, borderBottom: "1px solid rgba(255,227,189,0.25)" }}>
-        <div style={{ flex: "1 1 420px", minWidth: 260 }}>
+        <a href="/orenda/ekskavator-mykolaiv/" className="mk-text" style={{ flex: "1 1 420px", minWidth: 260 }}>
           <div className="mk-title">{t("mk_title")}</div>
           <p className="mk-sub">{t("mk_sub")}</p>
-        </div>
+        </a>
         <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
           <a href="tel:+380981319725" className="glass-cta" data-magnetic style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
             {t("mk_call")}
