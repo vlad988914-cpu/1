@@ -3503,16 +3503,14 @@ export default function EquipmentMarketplace() {
       {/* Блок для Миколаєва: одна смуга під шапкою, щоб клієнт одразу бачив свій регіон */}
       <div className="mk-strip" style={{ maxWidth: 1100, margin: "0 auto", padding: "16px 20px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16, borderBottom: "1px solid rgba(255,227,189,0.25)" }}>
         <div style={{ flex: "1 1 420px", minWidth: 260 }}>
-          <div style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif", fontWeight: 600, fontSize: 18, color: "#FFF4E6", marginBottom: 4 }}>
-            {t("mk_title")}
-          </div>
-          <p style={{ fontSize: 14, color: "#FFE6D0", lineHeight: 1.45, margin: 0 }}>{t("mk_sub")}</p>
+          <div className="mk-title">{t("mk_title")}</div>
+          <p className="mk-sub">{t("mk_sub")}</p>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
           <a href="tel:+380981319725" className="glass-cta" data-magnetic style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
             {t("mk_call")}
           </a>
-          <a href="/orenda/ekskavator-mykolaiv/" style={{ fontSize: 13, color: "#FFE6D0", textDecoration: "underline", textUnderlineOffset: 4 }}>
+          <a href="/orenda/ekskavator-mykolaiv/" className="mk-link">
             {t("mk_link")}
           </a>
         </div>
