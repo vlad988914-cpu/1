@@ -81,7 +81,7 @@ const TRANSLATIONS = {
     mk_title: "Спецтехніка з оператором у Миколаєві та області",
     mk_sub: "Копаємо котловани й траншеї, вивозимо ґрунт, дробимо бетон. Можна замовити одну машину або кілька робіт на об’єкті.",
     mk_call: "Подзвонити диспетчеру",
-    mk_link: "Роботи та розрахунок без реєстрації",
+    mk_link: "Роботи та розрахунок без реєстрації", mk_city: "Місто", mk_works: "Вид робіт", mk_morph_a: "Роботи та розрахунок", mk_morph_b: "Розрахунок та роботи",
     viewer_label: "3D-модель у каталозі",
     viewer_title: "CAT M320 — покрутіть самі",
     viewer_hint: "🖱️ Потягніть, щоб покрутити",
@@ -172,7 +172,7 @@ const TRANSLATIONS = {
     mk_title: "Спецтехника с оператором в Николаеве и области",
     mk_sub: "Копаем котлованы и траншеи, вывозим грунт, дробим бетон. Можно заказать одну машину или несколько работ на объекте.",
     mk_call: "Позвонить диспетчеру",
-    mk_link: "Работы и расчёт без регистрации",
+    mk_link: "Работы и расчёт без регистрации", mk_city: "Город", mk_works: "Вид работ", mk_morph_a: "Работы и расчёт", mk_morph_b: "Расчёт и работы",
     viewer_label: "3D-модель в каталоге",
     viewer_title: "CAT M320 — покрутите сами",
     viewer_hint: "🖱️ Потяните, чтобы покрутить",
@@ -263,7 +263,7 @@ const TRANSLATIONS = {
     mk_title: "Equipment with operator in Mykolaiv and region",
     mk_sub: "We dig foundation pits and trenches, haul soil, crush concrete. Book one machine or several jobs on site.",
     mk_call: "Call the dispatcher",
-    mk_link: "Work and quote without sign-up",
+    mk_link: "Work and quote without sign-up", mk_city: "City", mk_works: "Type of work", mk_morph_a: "Jobs & quote", mk_morph_b: "Quote & jobs",
     viewer_label: "3D model in the catalog",
     viewer_title: "CAT M320 — spin it yourself",
     viewer_hint: "🖱️ Drag to rotate",
@@ -476,6 +476,70 @@ const REGIONS = [
 
 const QUOTE_CITIES = [...REGIONS.filter((region) => region !== "Інше"), "Вознесенськ", "Первомайськ", "Південноукраїнськ", "Очаків"];
 const QUOTE_AREAS = RENTAL_AREAS.map((area) => area.name);
+
+// Смуга «Спецтехніка в Миколаєві»: вибір міста й виду робіт → розрахунок (форма відкривається вже з цими даними)
+const MK_CITIES = ["Миколаїв", "Вознесенськ", "Первомайськ", "Південноукраїнськ", "Очаків", "Миколаївська область"];
+const MK_WORKS = [
+  { id: "dig", type: "Екскаватор", uk: "Котловани й траншеї", ru: "Котлованы и траншеи", en: "Pits & trenches" },
+  { id: "haul", type: "Самоскид", uk: "Вивіз ґрунту", ru: "Вывоз грунта", en: "Soil removal" },
+  { id: "crush", type: "Гідромолот", uk: "Дроблення бетону", ru: "Дробление бетона", en: "Concrete crushing" },
+  { id: "grade", type: "Бульдозер", uk: "Планування майданчика", ru: "Планировка площадки", en: "Site grading" },
+  { id: "mini", type: "Міні-екскаватор", uk: "Роботи в стислих умовах", ru: "Работы в стеснённых условиях", en: "Tight-space work" },
+];
+
+// «Робот»: фраза посимвольно перебирає знаки й збирається в іншу (Роботи та розрахунок ⇄ Розрахунок та роботи).
+// Текст пишемо напряму в DOM, щоб не перерендерювати React 25 разів на секунду.
+const MK_GLYPHS = "▌▐░▒▓#%&@01<>/=+*";
+function MkMorph({ a, b }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    el.textContent = a;
+    el.dataset.busy = "";
+    const reduced = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return undefined;
+    let cur = a;
+    let raf = 0;
+    let alive = true;
+    const run = (from, to) => {
+      const n = Math.max(from.length, to.length);
+      const f = from.padEnd(n, " ");
+      const g = to.padEnd(n, " ");
+      const start = performance.now();
+      const dur = 1000;
+      let last = 0;
+      const tick = (now) => {
+        if (!alive) return;
+        const p = Math.min(1, (now - start) / dur);
+        if (p >= 1 || now - last > 45) {
+          last = now;
+          let out = "";
+          for (let i = 0; i < n; i++) {
+            const settleAt = 0.3 + (i / n) * 0.6; // кожен символ «збирається» у свій момент
+            if (p >= settleAt) out += g[i];
+            else if (f[i] === " " && g[i] === " ") out += " ";
+            else out += MK_GLYPHS[(Math.random() * MK_GLYPHS.length) | 0];
+          }
+          el.textContent = out.trimEnd();
+        }
+        el.dataset.busy = p < 1 ? "1" : "";
+        if (p < 1) raf = requestAnimationFrame(tick);
+        else cur = to;
+      };
+      raf = requestAnimationFrame(tick);
+    };
+    const first = setTimeout(() => { if (!document.hidden) run(cur, cur === a ? b : a); }, 2200);
+    const loop = setInterval(() => { if (!document.hidden) run(cur, cur === a ? b : a); }, 4200);
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+      clearTimeout(first);
+      clearInterval(loop);
+    };
+  }, [a, b]);
+  return <span ref={ref} className="mk-morph" aria-hidden="true" style={{ minWidth: `${Math.max(a.length, b.length)}ch` }}>{a}</span>;
+}
 
 const seedListings = [
   {
@@ -1596,6 +1660,10 @@ export default function EquipmentMarketplace() {
   // Гостю для заявки на підбір техніки не потрібен акаунт.
   const [pendingRequest, setPendingRequest] = useState(null);
   const [guestDone, setGuestDone] = useState(null); // після заявки без реєстрації: { name }
+  const [mkCity, setMkCity] = useState("Миколаїв"); // смуга «Спецтехніка в Миколаєві»: вибране місто й вид робіт
+  const [mkWork, setMkWork] = useState("dig");
+  const [mkRing, setMkRing] = useState(false); // кнопка «Подзвонити» після натискання світиться червоним
+  const mkRingTimer = useRef(0);
   const openRequestForm = (prefill = null) => {
     // Гостю вхід не потрібен: заявка приймається за ім'ям і телефоном
     setGuestDone(null);
@@ -3501,18 +3569,56 @@ export default function EquipmentMarketplace() {
       </header>
 
       {/* Блок для Миколаєва: одна смуга під шапкою, щоб клієнт одразу бачив свій регіон */}
-      <div className="mk-strip" style={{ maxWidth: 1100, margin: "0 auto", padding: "16px 20px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16, borderBottom: "1px solid rgba(255,227,189,0.25)" }}>
-        <a href="/orenda/ekskavator-mykolaiv/" className="mk-text" style={{ flex: "1 1 420px", minWidth: 260 }}>
-          <div className="mk-title">{t("mk_title")}</div>
-          <p className="mk-sub">{t("mk_sub")}</p>
-        </a>
-        <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-          <a href="tel:+380981319725" className="glass-cta" data-magnetic style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
-            {t("mk_call")}
+      <div className="mk-strip" style={{ maxWidth: 1100, margin: "0 auto", padding: "16px 20px 18px", borderBottom: "1px solid rgba(255,227,189,0.25)" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
+          <a href="/orenda/ekskavator-mykolaiv/" className="mk-text" style={{ flex: "1 1 420px", minWidth: 260 }}>
+            <div className="mk-title">{t("mk_title")}</div>
+            <p className="mk-sub">{t("mk_sub")}</p>
           </a>
-          <a href="/orenda/ekskavator-mykolaiv/" className="mk-link">
-            {t("mk_link")}
-          </a>
+          <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+            <a
+              href="tel:+380981319725"
+              className={"glass-cta mk-call" + (mkRing ? " is-ring" : "")}
+              data-magnetic
+              onClick={() => {
+                setMkRing(true);
+                clearTimeout(mkRingTimer.current);
+                mkRingTimer.current = setTimeout(() => setMkRing(false), 1800);
+              }}
+              style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: "none" }}
+            >
+              {t("mk_call")}
+            </a>
+            <button
+              type="button"
+              className="mk-link mk-quote"
+              aria-label={t("mk_morph_a")}
+              onClick={() => {
+                const w = MK_WORKS.find((x) => x.id === mkWork) || MK_WORKS[0];
+                openRequestForm({ quickQuote: true, type: w.type, region: mkCity, service: w[lang] || w.uk });
+              }}
+            >
+              <MkMorph a={t("mk_morph_a")} b={t("mk_morph_b")} />
+            </button>
+          </div>
+        </div>
+        <div className="mk-pick">
+          <div className="mk-group">
+            <span className="mk-label">{t("mk_city")}</span>
+            <div className="mk-chips" role="group" aria-label={t("mk_city")}>
+              {MK_CITIES.map((c) => (
+                <button key={c} type="button" className={"mk-chip" + (mkCity === c ? " is-on" : "")} aria-pressed={mkCity === c} onClick={() => setMkCity(c)}>{c}</button>
+              ))}
+            </div>
+          </div>
+          <div className="mk-group">
+            <span className="mk-label">{t("mk_works")}</span>
+            <div className="mk-chips" role="group" aria-label={t("mk_works")}>
+              {MK_WORKS.map((w) => (
+                <button key={w.id} type="button" className={"mk-chip" + (mkWork === w.id ? " is-on" : "")} aria-pressed={mkWork === w.id} onClick={() => setMkWork(w.id)}>{w[lang] || w.uk}</button>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 
