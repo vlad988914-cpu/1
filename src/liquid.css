@@ -83,26 +83,6 @@ button[style*="border-radius: 980px"]:focus-visible, .hero-pill:focus-visible, .
 .mk-strip .mk-call.is-ring::after { animation: mkRipple 1.1s ease-out 2; }
 @keyframes mkRipple { 0% { opacity: .85; box-shadow: 0 0 0 0 rgba(255,80,64,.75); } 100% { opacity: 0; box-shadow: 0 0 0 20px rgba(255,80,64,0); } }
 
-/* Вибір міста й виду робіт: «скляні» чіпи, активний — бурштиновий */
-.mk-strip .mk-pick { margin-top: 14px; padding-top: 12px; display: grid; gap: 10px; border-top: 1px solid; border-image: linear-gradient(90deg, rgba(255,227,189,.4), rgba(255,227,189,0)) 1; }
-.mk-strip .mk-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.mk-strip .mk-label { min-width: 78px; font: 700 11px/1 'Manrope', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #FFD3B0; opacity: .85; }
-.mk-strip .mk-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.mk-strip .mk-chip {
-  font: 600 13px/1 'Manrope', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .01em;
-  padding: 8px 14px; border-radius: 980px; cursor: pointer; color: #FFE6D0;
-  background: rgba(255,255,255,.06); border: 1px solid rgba(255,227,189,.3);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-  transition: background .2s, border-color .2s, color .2s, box-shadow .2s, transform .2s;
-}
-.mk-strip .mk-chip:hover { background: rgba(255,165,92,.2); border-color: #FFD3B0; color: #fff; transform: translateY(-1px); }
-.mk-strip .mk-chip.is-on {
-  background: linear-gradient(135deg, #FFE3BD, #FFA55C); border-color: #FFE3BD; color: #2A1408;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 6px 18px rgba(255,165,92,.4);
-}
-.mk-strip .mk-chip:focus-visible { outline: 2px solid #FFD3B0; outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .mk-strip .mk-chip { transition: none; } .mk-strip .mk-chip:hover { transform: none; } .mk-strip .mk-call.is-ring::after { animation: none; } }
-
 /* Кнопка «Роботи та розрахунок»: моноширинний «роботизований» шрифт, фраза розсипається в символи й збирається в іншу */
 .mk-strip .mk-quote { font-family: ui-monospace, "Cascadia Mono", "JetBrains Mono", Consolas, "Courier New", monospace; font-size: 13px; font-weight: 600; letter-spacing: .02em; }
 .mk-strip .mk-morph { display: inline-block; text-align: center; white-space: pre; transition: color .15s, text-shadow .15s; }
