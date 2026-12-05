@@ -81,7 +81,7 @@ const TRANSLATIONS = {
     mk_title: "Спецтехніка з оператором у Миколаєві та області",
     mk_sub: "Копаємо котловани й траншеї, вивозимо ґрунт, дробимо бетон. Можна замовити одну машину або кілька робіт на об’єкті.",
     mk_call: "Подзвонити диспетчеру",
-    mk_link: "Роботи та розрахунок без реєстрації", mk_city: "Місто", mk_works: "Вид робіт", mk_morph_a: "Роботи та розрахунок", mk_morph_b: "Розрахунок та роботи",
+    mk_link: "Роботи та розрахунок без реєстрації", mk_morph_a: "Роботи та розрахунок", mk_morph_b: "Розрахунок та роботи",
     viewer_label: "3D-модель у каталозі",
     viewer_title: "CAT M320 — покрутіть самі",
     viewer_hint: "🖱️ Потягніть, щоб покрутити",
@@ -172,7 +172,7 @@ const TRANSLATIONS = {
     mk_title: "Спецтехника с оператором в Николаеве и области",
     mk_sub: "Копаем котлованы и траншеи, вывозим грунт, дробим бетон. Можно заказать одну машину или несколько работ на объекте.",
     mk_call: "Позвонить диспетчеру",
-    mk_link: "Работы и расчёт без регистрации", mk_city: "Город", mk_works: "Вид работ", mk_morph_a: "Работы и расчёт", mk_morph_b: "Расчёт и работы",
+    mk_link: "Работы и расчёт без регистрации", mk_morph_a: "Работы и расчёт", mk_morph_b: "Расчёт и работы",
     viewer_label: "3D-модель в каталоге",
     viewer_title: "CAT M320 — покрутите сами",
     viewer_hint: "🖱️ Потяните, чтобы покрутить",
@@ -263,7 +263,7 @@ const TRANSLATIONS = {
     mk_title: "Equipment with operator in Mykolaiv and region",
     mk_sub: "We dig foundation pits and trenches, haul soil, crush concrete. Book one machine or several jobs on site.",
     mk_call: "Call the dispatcher",
-    mk_link: "Work and quote without sign-up", mk_city: "City", mk_works: "Type of work", mk_morph_a: "Jobs & quote", mk_morph_b: "Quote & jobs",
+    mk_link: "Work and quote without sign-up", mk_morph_a: "Jobs & quote", mk_morph_b: "Quote & jobs",
     viewer_label: "3D model in the catalog",
     viewer_title: "CAT M320 — spin it yourself",
     viewer_hint: "🖱️ Drag to rotate",
@@ -477,8 +477,7 @@ const REGIONS = [
 const QUOTE_CITIES = [...REGIONS.filter((region) => region !== "Інше"), "Вознесенськ", "Первомайськ", "Південноукраїнськ", "Очаків"];
 const QUOTE_AREAS = RENTAL_AREAS.map((area) => area.name);
 
-// Смуга «Спецтехніка в Миколаєві»: вибір міста й виду робіт → розрахунок (форма відкривається вже з цими даними)
-const MK_CITIES = ["Миколаїв", "Вознесенськ", "Первомайськ", "Південноукраїнськ", "Очаків", "Миколаївська область"];
+// Види робіт для випадного списку у формах заявки: вибір підставляє техніку й текст «Що потрібно зробити?»
 const MK_WORKS = [
   { id: "dig", type: "Екскаватор", uk: "Котловани й траншеї", ru: "Котлованы и траншеи", en: "Pits & trenches" },
   { id: "haul", type: "Самоскид", uk: "Вивіз ґрунту", ru: "Вывоз грунта", en: "Soil removal" },
@@ -486,6 +485,17 @@ const MK_WORKS = [
   { id: "grade", type: "Бульдозер", uk: "Планування майданчика", ru: "Планировка площадки", en: "Site grading" },
   { id: "mini", type: "Міні-екскаватор", uk: "Роботи в стислих умовах", ru: "Работы в стеснённых условиях", en: "Tight-space work" },
 ];
+
+// Випадний список видів робіт у формах заявки: вибір підставляє техніку й текст завдання
+function WorkSelect({ value, onPick, lang }) {
+  return (
+    <select value={value} onChange={(e) => onPick(e.target.value)} style={inputStyle} aria-label="Вид робіт">
+      <option value="">Оберіть вид робіт</option>
+      {MK_WORKS.map((w) => <option key={w.id} value={w.id}>{w[lang] || w.uk}</option>)}
+      <option value="other">Інше</option>
+    </select>
+  );
+}
 
 // «Робот»: фраза посимвольно перебирає знаки й збирається в іншу (Роботи та розрахунок ⇄ Розрахунок та роботи).
 // Текст пишемо напряму в DOM, щоб не перерендерювати React 25 разів на секунду.
@@ -1660,8 +1670,6 @@ export default function EquipmentMarketplace() {
   // Гостю для заявки на підбір техніки не потрібен акаунт.
   const [pendingRequest, setPendingRequest] = useState(null);
   const [guestDone, setGuestDone] = useState(null); // після заявки без реєстрації: { name }
-  const [mkCity, setMkCity] = useState("Миколаїв"); // смуга «Спецтехніка в Миколаєві»: вибране місто й вид робіт
-  const [mkWork, setMkWork] = useState("dig");
   const [mkRing, setMkRing] = useState(false); // кнопка «Подзвонити» після натискання світиться червоним
   const mkRingTimer = useRef(0);
   const openRequestForm = (prefill = null) => {
@@ -3594,30 +3602,11 @@ export default function EquipmentMarketplace() {
               className="mk-link mk-quote"
               aria-label={t("mk_morph_a")}
               onClick={() => {
-                const w = MK_WORKS.find((x) => x.id === mkWork) || MK_WORKS[0];
-                openRequestForm({ quickQuote: true, type: w.type, region: mkCity, service: w[lang] || w.uk });
+                openRequestForm({ quickQuote: true, type: "", region: "Миколаїв", service: "" });
               }}
             >
               <MkMorph a={t("mk_morph_a")} b={t("mk_morph_b")} />
             </button>
-          </div>
-        </div>
-        <div className="mk-pick">
-          <div className="mk-group">
-            <span className="mk-label">{t("mk_city")}</span>
-            <div className="mk-chips" role="group" aria-label={t("mk_city")}>
-              {MK_CITIES.map((c) => (
-                <button key={c} type="button" className={"mk-chip" + (mkCity === c ? " is-on" : "")} aria-pressed={mkCity === c} onClick={() => setMkCity(c)}>{c}</button>
-              ))}
-            </div>
-          </div>
-          <div className="mk-group">
-            <span className="mk-label">{t("mk_works")}</span>
-            <div className="mk-chips" role="group" aria-label={t("mk_works")}>
-              {MK_WORKS.map((w) => (
-                <button key={w.id} type="button" className={"mk-chip" + (mkWork === w.id ? " is-on" : "")} aria-pressed={mkWork === w.id} onClick={() => setMkWork(w.id)}>{w[lang] || w.uk}</button>
-              ))}
-            </div>
           </div>
         </div>
       </div>
@@ -6134,6 +6123,19 @@ function QuoteRequestForm({ onSubmit, user, initial, lang }) {
     setForm((current) => ({ ...current, [key]: value }));
     setError("");
   };
+  const [work, setWork] = useState("");
+  const pickWork = (id) => {
+    const w = MK_WORKS.find((x) => x.id === id);
+    const prev = MK_WORKS.find((x) => x.id === work);
+    const prevLabel = prev ? (prev[lang] || prev.uk) : "";
+    const label = w ? (w[lang] || w.uk) : "";
+    setWork(id);
+    setError("");
+    setForm((cur) => {
+      const keepTask = cur.task.trim() && cur.task.trim() !== prevLabel;
+      return { ...cur, type: w ? w.type : cur.type, task: keepTask ? cur.task : label };
+    });
+  };
 
   const submit = async (event) => {
     event.preventDefault();
@@ -6211,6 +6213,9 @@ function QuoteRequestForm({ onSubmit, user, initial, lang }) {
       <Field label="Адреса або район об’єкта">
         <input required maxLength={140} value={form.address} onChange={set("address")} placeholder="Вулиця, район або населений пункт" style={inputStyle} />
       </Field>
+      <Field label="Вид робіт">
+        <WorkSelect value={work} onPick={pickWork} lang={lang} />
+      </Field>
       <Field label="Що потрібно зробити?">
         <textarea required rows={3} maxLength={280} value={form.task} onChange={set("task")} placeholder="Наприклад, вирити котлован і вивезти ґрунт" style={{ ...inputStyle, resize: "vertical" }} />
       </Field>
@@ -6245,6 +6250,18 @@ function RequestForm({ onSubmit, user, initial, t, lang }) {
   const [dateError, setDateError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [isPublic, setIsPublic] = useState(false);
+  const [work, setWork] = useState("");
+  const pickWork = (id) => {
+    const w = MK_WORKS.find((x) => x.id === id);
+    const prev = MK_WORKS.find((x) => x.id === work);
+    const prevLabel = prev ? (prev[lang] || prev.uk) : "";
+    const label = w ? (w[lang] || w.uk) : "";
+    setWork(id);
+    setForm((f) => {
+      const keep = (f.comment || "").trim() && (f.comment || "").trim() !== prevLabel;
+      return { ...f, type: w ? w.type : f.type, comment: keep ? f.comment : label };
+    });
+  };
 
   const isValidContact = (v) => {
     const digits = v.replace(/\D/g, "");
@@ -6288,6 +6305,9 @@ function RequestForm({ onSubmit, user, initial, t, lang }) {
       )}
 
       <StepLabel n={1} of={4} text={t("request_step_1")} />
+      <Field label="Вид робіт">
+        <WorkSelect value={work} onPick={pickWork} lang={lang} />
+      </Field>
       <Field label="Опишіть задачу">
         <textarea
           value={form.comment}
