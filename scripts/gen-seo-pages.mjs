@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { GROUPS } from "../shared/models-data.js";
 import { RENTAL_AREAS } from "../shared/rental-areas.js";
+import { WORKS, MEDIA, REVIEWS, GOOGLE_PROFILE } from "../shared/works-data.js";
 
 const SITE = (process.env.SITE_URL || "https://www.tehmaydan.com").replace(/\/$/, "");
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
@@ -151,7 +152,7 @@ function page({ path, title, desc, h1, body, crumbs, ld, back, headCta, requestH
 <body><header><div class="w"><a class="logo" href="/">ТЕХ<b>МАЙДАНЧИК</b></a><a class="btn" href="${esc(headerCta[1])}">${esc(headerCta[0])}</a></div></header>
 <main class="w">${back ? `<a class="back" href="/">← На головну</a>` : ""}<nav class="bc" aria-label="Навігація">${crumbs.map((c, i) => (i < crumbs.length - 1 ? `<a href="${c[1]}">${esc(c[0])}</a> / ` : esc(c[0]))).join("")}</nav>
 <h1>${esc(h1)}</h1>${body}</main>
-<footer><div class="w"><p><a href="/">ТехМайданчик</a> — біржа будівельної техніки. Диспетчер, Миколаїв: <a href="tel:${PHONE}">${PHONE_FMT}</a>, <a href="mailto:${EMAIL}">${EMAIL}</a>.</p><p><a href="/orenda/">Уся техніка</a> · <a href="/vlasnykam/">Власникам техніки</a> · <a href="https://share.google/pR0mdWI94lEWL1dFs" target="_blank" rel="noopener">Ми на Google Картах</a> · <a href="/api/tg-subscribe?role=clients" rel="noopener">Новини в Telegram</a></p></div></footer><script>(function(){var d=document;if(!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion:reduce)").matches)return;var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{rootMargin:"0px 0px -6% 0px",threshold:.08});var n=0;function rv(){d.querySelectorAll("main h2,main .mrow,main .box,main .grid li,main details,main .orow,main ol li,main nav.bc").forEach(function(e){if(e.dataset.rv)return;e.dataset.rv=1;e.classList.add("rvp");e.style.transitionDelay=Math.min((n++%6)*60,300)+"ms";io.observe(e)})}window.__rv=rv;rv();new MutationObserver(rv).observe(d.querySelector("main"),{childList:true,subtree:true})})()</script></body></html>`;
+<footer><div class="w"><p><a href="/">ТехМайданчик</a> — біржа будівельної техніки. Диспетчер, Миколаїв: <a href="tel:${PHONE}">${PHONE_FMT}</a>, <a href="mailto:${EMAIL}">${EMAIL}</a>.</p><p><a href="/orenda/">Уся техніка</a> · <a href="/roboty/">Наші роботи</a> · <a href="/vlasnykam/">Власникам техніки</a> · <a href="https://share.google/pR0mdWI94lEWL1dFs" target="_blank" rel="noopener">Ми на Google Картах</a> · <a href="/api/tg-subscribe?role=clients" rel="noopener">Новини в Telegram</a></p></div></footer><script>(function(){var d=document;if(!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion:reduce)").matches)return;var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{rootMargin:"0px 0px -6% 0px",threshold:.08});var n=0;function rv(){d.querySelectorAll("main h2,main .mrow,main .box,main .grid li,main details,main .orow,main ol li,main nav.bc").forEach(function(e){if(e.dataset.rv)return;e.dataset.rv=1;e.classList.add("rvp");e.style.transitionDelay=Math.min((n++%6)*60,300)+"ms";io.observe(e)})}window.__rv=rv;rv();new MutationObserver(rv).observe(d.querySelector("main"),{childList:true,subtree:true})})()</script></body></html>`;
 }
 const rentRequest = ({ type, city, area, service } = {}) => {
   const params = new URLSearchParams({ request: "1", quote: "1" });
@@ -341,6 +342,56 @@ ${faqHtml(faq)}
 <h2>Залишилися питання?</h2><p>Зателефонуйте диспетчеру: <a href="tel:${PHONE}">${PHONE_FMT}</a> або підпишіться на <a href="/api/tg-subscribe?role=owners" rel="noopener">новини для власників у Telegram</a>.</p>`;
   write(path, page({ path, title: "Здати будівельну техніку в оренду — ТехМайданчик", desc: "Власникам техніки: додайте екскаватор, самоскид чи кран і отримуйте заявки на оренду. Розміщення безкоштовне, без комісії. Одеса, Київ, Львів.", h1: "Здайте техніку в оренду — отримуйте заявки", body, crumbs: [["Головна", "/"], ["Власникам техніки", path]], ld: [faqLd(faq)], back: true, headCta: ["Додати техніку", "/?owner=1"] }));
 }
+// «Наші роботи»: фото й відео за видами робіт + відгуки клієнтів
+{
+  const path = "/roboty/";
+  const wcss = `.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:22px 0 0;list-style:none}.chips li{margin:0}.chips a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid rgba(255,190,120,.5);border-radius:980px;color:#FFE9CC;text-decoration:none;font-weight:700;font-size:14px;background:rgba(255,255,255,.04);transition:all .25s}.chips a:hover{background:linear-gradient(135deg,#FFB81C,#FF7A1F);border-color:#FFD15C;color:#2A0E03;transform:translateY(-2px)}
+.work{scroll-margin-top:86px;margin-top:54px}.work h2{margin:0 0 10px}
+.tags{display:flex;flex-wrap:wrap;gap:7px;padding:0;margin:0 0 16px;list-style:none}.tags li{margin:0;font-size:13px;padding:4px 12px;border-radius:980px;border:1px solid rgba(255,170,90,.4);background:rgba(255,140,50,.12);color:#FFE9CC}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin:0 0 16px}
+.shot{margin:0;border-radius:18px;overflow:hidden;border:1px solid rgba(255,170,90,.42);background:#1c0c06;transition:transform .3s,border-color .3s,box-shadow .3s}.shot:hover{transform:translateY(-4px);border-color:#FFB81C;box-shadow:0 20px 40px -22px rgba(255,120,30,1)}
+.shot a{display:block}.shot img,.shot video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#120804}.shot figcaption{padding:10px 14px;font-size:13px;color:#FFE9CC}
+.soon{aspect-ratio:4/3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:18px;border:1px dashed rgba(255,190,120,.45);background:linear-gradient(150deg,rgba(255,120,40,.2),rgba(255,120,40,.03) 55%),rgba(22,12,8,.7);color:#FFD3AE;font-size:13px;font-weight:600}.soon svg{width:40px;height:40px;color:#FFB81C}
+.revs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.rev{margin:0;padding:20px;border-radius:18px;border:1px solid rgba(255,170,90,.42);background:rgba(24,12,8,.78)}.rev p{margin:0 0 12px}.rev footer{margin:0;padding:0;border:0;color:#FFB81C;font-weight:700;font-size:13px}
+dialog.lb{border:0;padding:0;background:transparent;max-width:min(94vw,1100px)}dialog.lb img{display:block;max-width:100%;max-height:86vh;border-radius:14px}dialog.lb::backdrop{background:rgba(5,2,1,.9)}dialog.lb button{position:fixed;top:14px;right:14px;min-width:44px;min-height:44px;border-radius:980px;border:1px solid #FFD9A8;background:#2A0E03;color:#FFE3BD;font-size:22px;cursor:pointer}
+@media(max-width:520px){.gal{grid-template-columns:1fr 1fr;gap:8px}.shot figcaption{padding:8px 10px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){.chips a,.shot{transition:none}}`;
+  const icons = {
+    photo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>',
+    video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z" fill="currentColor"/></svg>',
+  };
+  const soon = `<div class="soon">${icons.photo}<span>Фото з об’єктів — скоро</span></div><div class="soon">${icons.video}<span>Відео роботи — скоро</span></div>`;
+  const shot = (m) => m.type === "video"
+    ? `<figure class="shot"><video controls playsinline preload="none" poster="${esc(m.poster || "")}" aria-label="${esc(m.caption)}"><source src="${esc(m.src)}" type="video/mp4"></video><figcaption>${esc(m.caption)}</figcaption></figure>`
+    : `<figure class="shot"><a href="${esc(m.src)}" data-lb><img src="${esc(m.src)}" alt="${esc(m.caption)}" loading="lazy" decoding="async"></a><figcaption>${esc(m.caption)}</figcaption></figure>`;
+  const sections = WORKS.map((w) => {
+    const items = MEDIA.filter((m) => m.work === w.slug);
+    const href = rentRequest({ type: w.requestType, city: "Миколаїв", service: w.service });
+    const more = w.rent ? `/orenda/${w.rent}-mykolaiv/` : `/orenda/${w.slug}/`;
+    return `<section class="work" id="${w.slug}"><h2>${esc(w.title)}</h2><p>${esc(w.text)}</p><ul class="tags">${w.tasks.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+<div class="gal">${items.length ? items.map(shot).join("") : soon}</div>
+<p><a class="btn" href="${esc(href)}">Замовити таку роботу</a> <a class="btn o" href="${more}">Докладніше про послугу</a></p></section>`;
+  }).join("");
+  const reviews = REVIEWS.length
+    ? `<div class="revs">${REVIEWS.map((r) => `<blockquote class="rev"><p>${esc(r.text)}</p><footer>${esc(r.name)}${r.city ? `, ${esc(r.city)}` : ""}</footer></blockquote>`).join("")}</div>`
+    : `<p>Тут будуть відгуки замовників про виконані роботи. Ми публікуємо лише справжні відгуки.</p>`;
+  const faq = [
+    ["Де ви виконуєте роботи?", "Диспетчер працює з Миколаєва. Техніку підбираємо для Миколаєва та області, заявки з інших регіонів приймаємо на сайті."],
+    ["Як замовити таку саму роботу, як на фото?", "Натисніть «Замовити таку роботу» під потрібним видом або зателефонуйте диспетчеру. Вкажіть адресу, обсяг і бажані дати."],
+    ["Скільки коштує робота техніки?", "Вартість залежить від техніки, обсягу, відстані подачі та умов власника. Її узгоджують із вами до підтвердження заявки."],
+  ];
+  const body = `<style>${wcss}</style><p>${MEDIA.length ? "Тут зібрані фото та відео техніки в роботі, за видами робіт, і відгуки замовників." : "Тут за видами робіт збиратимемо фото та відео техніки на об’єктах і відгуки замовників. Перші матеріали додамо незабаром."} Оберіть потрібне:</p>
+<ul class="chips">${WORKS.map((w) => `<li><a href="#${w.slug}">${esc(w.name)}</a></li>`).join("")}<li><a href="#vidhuky">Відгуки клієнтів</a></li></ul>
+${sections}
+<section class="work" id="vidhuky"><h2>Відгуки клієнтів</h2>${reviews}<div class="box"><strong>Працювали з нами?</strong><p>Напишіть кілька слів про роботу техніки. Це допомагає іншим замовникам зробити вибір.</p><p><a class="btn" href="${GOOGLE_PROFILE}" target="_blank" rel="noopener">Залишити відгук у Google</a> <a class="btn o" href="tel:${PHONE}">${PHONE_FMT}</a></p></div></section>
+${faqHtml(faq)}
+<dialog class="lb" aria-label="Перегляд фото"><button type="button" aria-label="Закрити">×</button><img alt=""></dialog>
+<script>(function(){var d=document.querySelector("dialog.lb");if(!d||!d.showModal)return;var i=d.querySelector("img");document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-lb]");if(a){e.preventDefault();i.src=a.href;i.alt=a.querySelector("img").alt;d.showModal()}});d.addEventListener("click",function(e){if(e.target!==i)d.close()})})();</script>`;
+  const media = MEDIA.map((m) => (m.type === "video"
+    ? { "@type": "VideoObject", name: m.caption, description: m.caption, thumbnailUrl: `${SITE}${m.poster}`, contentUrl: `${SITE}${m.src}`, uploadDate: m.date }
+    : { "@type": "ImageObject", name: m.caption, contentUrl: `${SITE}${m.src}` }));
+  write(path, page({ path, requestHref: rentRequest(), title: "Наші роботи: фото, відео та відгуки — ТехМайданчик", desc: "Роботи спецтехніки в Миколаєві та області: екскаватор, маніпулятор, самоскид, трактор, дроблення бетону. Фото, відео, відгуки клієнтів і заявка.", h1: "Наші роботи: фото, відео та відгуки", body, crumbs: [["Головна", "/"], ["Наші роботи", path]], ld: [faqLd(faq), ...media], back: true }));
+}
 const today = new Date().toISOString().slice(0, 10);
-writeFileSync(join(ROOT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod><priority>${u === "/" ? "1.0" : u === "/orenda/" || u === "/katalog/" || u === "/vlasnykam/" ? "0.8" : u.split("/").filter(Boolean).length === 3 && u.startsWith("/katalog/") ? "0.7" : "0.6"}</priority></url>`).join("")}</urlset>\n`);
+writeFileSync(join(ROOT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod><priority>${u === "/" ? "1.0" : u === "/orenda/" || u === "/roboty/" || u === "/katalog/" || u === "/vlasnykam/" ? "0.8" : u.split("/").filter(Boolean).length === 3 && u.startsWith("/katalog/") ? "0.7" : "0.6"}</priority></url>`).join("")}</urlset>\n`);
 console.log(`Згенеровано ${urls.length - 1} сторінок + sitemap (${SITE})`);

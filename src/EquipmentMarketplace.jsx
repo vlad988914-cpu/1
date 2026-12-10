@@ -19,6 +19,7 @@ import { SplitWords, CountUp, SlidingTabs, ScrollProgress, SceneAura, useSpotlig
 import { DealsSection, EventLog, EquipmentBoard, CatalogBoard, UsersBoard, PairsBoard } from "./dispatcherDeals.jsx";
 import * as deals from "./services/deals.js";
 import { MaterialsSection, MaterialsRequestForm, materialsLabel } from "./materials.jsx";
+import { WorksTeaser, worksLabel } from "./worksTeaser.jsx";
 import { fieldsFor, specsToForm, formToSpecs, orderSpecs, groupSpecs, keyTiles, summaryLine, visibleSpecs } from "./listingSpecs.js";
 import { LangContext, useLang, TX, trType, trGroup, plural, STAT_FORMS, trKind, trLabel, trVal, trNote, trUnit, perUnit, trInfo } from "./lang.js";
 
@@ -3739,7 +3740,7 @@ export default function EquipmentMarketplace() {
       {/* How it works — the request workflow, as a technical process line */}
       <section id="how-it-works" data-scene style={{ padding: "104px 24px 48px", marginTop: -56, borderBottom: "1px solid #EFA06A" }}>
         <div style={{ maxWidth: 900, margin: "0 auto" }}>
-          <SectionDivider n={2} of={6} title={t("how_it_works_label")} />
+          <SectionDivider n={2} of={7} title={t("how_it_works_label")} />
           <h2 style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif", fontSize: 24, margin: "0 0 32px" }}>
             {t("how_it_works_title")}
           </h2>
@@ -3784,7 +3785,7 @@ export default function EquipmentMarketplace() {
 
       {/* Catalog */}
       <div ref={appSectionRef} data-scene style={{ padding: "28px 24px 8px" }}>
-        {role === "client" && <SectionDivider n={3} of={6} title="КАТАЛОГ ТЕХНІКИ" />}
+        {role === "client" && <SectionDivider n={3} of={7} title="КАТАЛОГ ТЕХНІКИ" />}
         <h2
           style={{
             fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif",
@@ -3893,11 +3894,21 @@ export default function EquipmentMarketplace() {
         />
       )}
 
-      {/* Будматеріали (client view): після каталогу техніки, перед дошкою оголошень */}
+      {/* Наші роботи (client view): після каталогу — як ця техніка працює на ділі */}
       {role === "client" && (
         <>
           <div data-scene style={{ padding: "8px 24px 0", maxWidth: 1100, margin: "0 auto" }}>
-            <SectionDivider n={4} of={6} title={materialsLabel(lang)} />
+            <SectionDivider n={4} of={7} title={worksLabel(lang)} />
+          </div>
+          <WorksTeaser lang={lang} />
+        </>
+      )}
+
+      {/* Будматеріали (client view): після робіт, перед дошкою оголошень */}
+      {role === "client" && (
+        <>
+          <div data-scene style={{ padding: "8px 24px 0", maxWidth: 1100, margin: "0 auto" }}>
+            <SectionDivider n={5} of={7} title={materialsLabel(lang)} />
           </div>
           <MaterialsSection lang={lang} onOrder={(material, condition) => openRequestForm({ material, condition })} />
         </>
@@ -3908,7 +3919,7 @@ export default function EquipmentMarketplace() {
       <div>
       {/* Дошка запитів: хто що шукає */}
       <div data-scene style={{ padding: "8px 24px 0", maxWidth: 1100, margin: "0 auto" }}>
-        <SectionDivider n={5} of={6} title={({ uk: "ДОШКА ОГОЛОШЕНЬ", ru: "ДОСКА ОБЪЯВЛЕНИЙ", en: "CLASSIFIEDS" })[lang] || "ДОШКА ОГОЛОШЕНЬ"} />
+        <SectionDivider n={6} of={7} title={({ uk: "ДОШКА ОГОЛОШЕНЬ", ru: "ДОСКА ОБЪЯВЛЕНИЙ", en: "CLASSIFIEDS" })[lang] || "ДОШКА ОГОЛОШЕНЬ"} />
       </div>
       <WantedBoard
         lang={lang}
@@ -3928,7 +3939,7 @@ export default function EquipmentMarketplace() {
 
       {/* FAQ */}
       <div data-scene style={{ padding: "8px 24px 64px", maxWidth: 640, margin: "0 auto" }}>
-        <SectionDivider n={6} of={6} title={t("faq_label").toUpperCase()} />
+        <SectionDivider n={7} of={7} title={t("faq_label").toUpperCase()} />
         <h2 style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif", fontSize: 22, textTransform: "none", margin: "0 0 12px" }}>
           {t("faq_title")}
         </h2>
@@ -3975,6 +3986,7 @@ export default function EquipmentMarketplace() {
               <div style={{ marginTop: 8, fontSize: 12.5, color: "#FFE6D0", lineHeight: 2 }}>
                 <div>{t("footer_terms")}</div>
                 <div>{t("footer_privacy")}</div>
+                <div><a href="/roboty/" style={{ color: "#FFD9A8", textDecoration: "underline" }}>{({ uk: "Наші роботи", ru: "Наши работы", en: "Our work" })[lang] || "Наші роботи"}</a></div>
                 <div><a href="/vlasnykam/" style={{ color: "#FFD9A8", textDecoration: "underline" }}>{t("footer_for_owners")}</a></div>
               </div>
             </div>
