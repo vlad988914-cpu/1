@@ -18,6 +18,7 @@ import ScrambleText from "./ScrambleText.jsx";
 import { SplitWords, CountUp, SlidingTabs, ScrollProgress, SceneAura, useSpotlight, useMagnetic, useReveal, useScenes } from "./motion/index.jsx";
 import { DealsSection, EventLog, EquipmentBoard, CatalogBoard, UsersBoard, PairsBoard } from "./dispatcherDeals.jsx";
 import * as deals from "./services/deals.js";
+import { MaterialsSection, MaterialsRequestForm, materialsLabel } from "./materials.jsx";
 import { fieldsFor, specsToForm, formToSpecs, orderSpecs, groupSpecs, keyTiles, summaryLine, visibleSpecs } from "./listingSpecs.js";
 import { LangContext, useLang, TX, trType, trGroup, plural, STAT_FORMS, trKind, trLabel, trVal, trNote, trUnit, perUnit, trInfo } from "./lang.js";
 
@@ -3738,7 +3739,7 @@ export default function EquipmentMarketplace() {
       {/* How it works — the request workflow, as a technical process line */}
       <section id="how-it-works" data-scene style={{ padding: "104px 24px 48px", marginTop: -56, borderBottom: "1px solid #EFA06A" }}>
         <div style={{ maxWidth: 900, margin: "0 auto" }}>
-          <SectionDivider n={2} of={5} title={t("how_it_works_label")} />
+          <SectionDivider n={2} of={6} title={t("how_it_works_label")} />
           <h2 style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif", fontSize: 24, margin: "0 0 32px" }}>
             {t("how_it_works_title")}
           </h2>
@@ -3783,7 +3784,7 @@ export default function EquipmentMarketplace() {
 
       {/* Catalog */}
       <div ref={appSectionRef} data-scene style={{ padding: "28px 24px 8px" }}>
-        {role === "client" && <SectionDivider n={3} of={5} title="КАТАЛОГ ТЕХНІКИ" />}
+        {role === "client" && <SectionDivider n={3} of={6} title="КАТАЛОГ ТЕХНІКИ" />}
         <h2
           style={{
             fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif",
@@ -3809,6 +3810,7 @@ export default function EquipmentMarketplace() {
             : ""}
         </p>}
         {role === "client" && <a href="/orenda/#oblasti" style={{ color: "#FFD9A8", textDecoration: "underline" }}>{t("rental_by_region")}</a>}
+        {role === "client" && <a href="#budmaterialy" style={{ color: "#FFD9A8", textDecoration: "underline", marginLeft: 18, whiteSpace: "nowrap" }}>{({ uk: "Будматеріали: нові та б/у", ru: "Стройматериалы: новые и б/у", en: "Building materials: new & used" })[lang] || "Будматеріали: нові та б/у"} ↓</a>}
         {role === "owner" && user && (
           <div style={{ marginTop: 14, display: "flex", gap: 20 }}>
             <div>
@@ -3891,12 +3893,22 @@ export default function EquipmentMarketplace() {
         />
       )}
 
+      {/* Будматеріали (client view): після каталогу техніки, перед дошкою оголошень */}
+      {role === "client" && (
+        <>
+          <div data-scene style={{ padding: "8px 24px 0", maxWidth: 1100, margin: "0 auto" }}>
+            <SectionDivider n={4} of={6} title={materialsLabel(lang)} />
+          </div>
+          <MaterialsSection lang={lang} onOrder={(material, condition) => openRequestForm({ material, condition })} />
+        </>
+      )}
+
       {/* Дошка запитів + FAQ на кінетичній сітці */}
       <div>
       <div>
       {/* Дошка запитів: хто що шукає */}
       <div data-scene style={{ padding: "8px 24px 0", maxWidth: 1100, margin: "0 auto" }}>
-        <SectionDivider n={4} of={5} title={({ uk: "ДОШКА ОГОЛОШЕНЬ", ru: "ДОСКА ОБЪЯВЛЕНИЙ", en: "CLASSIFIEDS" })[lang] || "ДОШКА ОГОЛОШЕНЬ"} />
+        <SectionDivider n={5} of={6} title={({ uk: "ДОШКА ОГОЛОШЕНЬ", ru: "ДОСКА ОБЪЯВЛЕНИЙ", en: "CLASSIFIEDS" })[lang] || "ДОШКА ОГОЛОШЕНЬ"} />
       </div>
       <WantedBoard
         lang={lang}
@@ -3916,7 +3928,7 @@ export default function EquipmentMarketplace() {
 
       {/* FAQ */}
       <div data-scene style={{ padding: "8px 24px 64px", maxWidth: 640, margin: "0 auto" }}>
-        <SectionDivider n={5} of={5} title={t("faq_label").toUpperCase()} />
+        <SectionDivider n={6} of={6} title={t("faq_label").toUpperCase()} />
         <h2 style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif", fontSize: 22, textTransform: "none", margin: "0 0 12px" }}>
           {t("faq_title")}
         </h2>
@@ -4235,7 +4247,7 @@ export default function EquipmentMarketplace() {
             setAiPrefill(null);
             setGuestDone(null);
           }}
-          title={guestDone ? "Заявку прийнято" : aiPrefill?.quickQuote ? "Розрахунок вартості" : t("request_title")}
+          title={guestDone ? "Заявку прийнято" : aiPrefill?.material ? "Замовити будматеріали" : aiPrefill?.quickQuote ? "Розрахунок вартості" : t("request_title")}
         >
           {guestDone ? (
             <GuestRequestDone
@@ -4244,7 +4256,9 @@ export default function EquipmentMarketplace() {
               onRegister={() => { setShowRequestForm(false); setGuestDone(null); setShowAuthForm(true); }}
             />
           ) : (
-            aiPrefill?.quickQuote ? (
+            aiPrefill?.material ? (
+              <MaterialsRequestForm onSubmit={handleSubmitRequest} user={user} initial={aiPrefill} lang={lang} cities={QUOTE_CITIES} />
+            ) : aiPrefill?.quickQuote ? (
               <QuoteRequestForm onSubmit={handleSubmitRequest} user={user} initial={aiPrefill} lang={lang} />
             ) : (
               <RequestForm onSubmit={handleSubmitRequest} user={user} initial={aiPrefill} t={t} lang={lang} />
