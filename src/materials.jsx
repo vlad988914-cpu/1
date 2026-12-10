@@ -159,8 +159,8 @@ export function MaterialsSection({ lang, onOrder }) {
 
 export const materialsLabel = (lang) => (UI[lang] || UI.uk).label;
 
-// Заявка на матеріали. У базі тип обирається лише з переліку техніки, тому шлемо «Самоскид» (доставка),
-// а що саме потрібно — першим рядком коментаря для диспетчера (українською).
+// Заявка на матеріали. У базі тип обирається лише з переліку техніки, тому шлемо тип машини доставки
+// (сипучі — «Самоскид», плити й блоки — «Маніпулятор»), а що саме потрібно — першим рядком коментаря (українською).
 export function MaterialsRequestForm({ onSubmit, user, initial, lang, cities }) {
   const first = MATERIALS.find((m) => m.id === initial.material) || MATERIALS[0];
   const [form, setForm] = useState({
@@ -213,7 +213,7 @@ export function MaterialsRequestForm({ onSubmit, user, initial, lang, cities }) 
         form.details.trim(),
       ].filter(Boolean).join("\n");
       const ok = await onSubmit({
-        type: "Самоскид",
+        type: material.group === "bulk" ? "Самоскид" : "Маніпулятор",
         region: form.region === "Інше" ? address.slice(0, 80) : form.region,
         contact,
         comment,
