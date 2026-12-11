@@ -18,7 +18,7 @@ import ScrambleText from "./ScrambleText.jsx";
 import { SplitWords, CountUp, SlidingTabs, ScrollProgress, SceneAura, useSpotlight, useMagnetic, useReveal, useScenes } from "./motion/index.jsx";
 import { DealsSection, EventLog, EquipmentBoard, CatalogBoard, UsersBoard, PairsBoard } from "./dispatcherDeals.jsx";
 import * as deals from "./services/deals.js";
-import { MaterialsSection, MaterialsRequestForm, materialsLabel } from "./materials.jsx";
+import { MATERIALS, MaterialsSection, MaterialsRequestForm, materialsLabel } from "./materials.jsx";
 import { WorksTeaser, worksLabel } from "./worksTeaser.jsx";
 import { fieldsFor, specsToForm, formToSpecs, orderSpecs, groupSpecs, keyTiles, summaryLine, visibleSpecs } from "./listingSpecs.js";
 import { LangContext, useLang, TX, trType, trGroup, plural, STAT_FORMS, trKind, trLabel, trVal, trNote, trUnit, perUnit, trInfo } from "./lang.js";
@@ -1706,14 +1706,17 @@ export default function EquipmentMarketplace() {
     const area = q.get("requestArea");
     const quickQuote = q.get("quote") === "1";
     const service = q.get("requestService") === "concrete-crushing" ? "Дроблення бетону" : "";
-    const prefill = quickQuote ? {
+    // Сторінка /budmaterialy/ відкриває одразу форму будматеріалів: &material=<id>&condition=new|used
+    const mat = MATERIALS.find((m) => m.id === q.get("material"));
+    const condition = q.get("condition");
+    const prefill = mat ? { material: mat.id, condition } : quickQuote ? {
       quickQuote,
       type: TYPES.includes(type) ? type : "",
       region: QUOTE_AREAS.includes(area) ? area : QUOTE_CITIES.includes(city) ? city : "",
       service,
     } : null;
 
-    for (const key of ["request", "quote", "requestType", "requestCity", "requestArea", "requestService"]) q.delete(key);
+    for (const key of ["request", "quote", "requestType", "requestCity", "requestArea", "requestService", "material", "condition"]) q.delete(key);
     history.replaceState(history.state, "", url);
     openRequestForm(prefill);
   }, [authReady]); // eslint-disable-line
