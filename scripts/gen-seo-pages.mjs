@@ -392,6 +392,39 @@ ${faqHtml(faq)}
     : { "@type": "ImageObject", name: m.caption, contentUrl: `${SITE}${m.src}` }));
   write(path, page({ path, requestHref: rentRequest(), title: "Наші роботи: фото, відео та відгуки — ТехМайданчик", desc: "Роботи спецтехніки в Миколаєві та області: екскаватор, маніпулятор, самоскид, трактор, дроблення бетону. Фото, відео, відгуки клієнтів і заявка.", h1: "Наші роботи: фото, відео та відгуки", body, crumbs: [["Головна", "/"], ["Наші роботи", path]], ld: [faqLd(faq), ...media], back: true }));
 }
+// «Будматеріали»: посадкова для реклами ЗБВ і сипучих. Дані дублюють MATERIALS із src/materials.jsx (id мають збігатися)
+{
+  const path = "/budmaterialy/";
+  const MATS = [
+    { id: "slab", group: "zbv", name: "Плити перекриття", desc: "Багатопустотні плити для будинків, гаражів і складів.", cond: ["new", "used"] },
+    { id: "road", group: "zbv", name: "Дорожні плити", desc: "Для під’їздів, будмайданчиків і тимчасових доріг.", cond: ["new", "used"] },
+    { id: "blocks", group: "zbv", name: "Фундаментні блоки (ФБС)", desc: "Для фундаментів, підвалів і підпірних стін.", cond: ["new", "used"] },
+    { id: "sand", group: "bulk", name: "Пісок", desc: "Для розчинів, стяжки, підсипки та благоустрою.", cond: ["new"] },
+    { id: "gravel", group: "bulk", name: "Щебінь", desc: "Для бетону, основ під фундамент, доріг і майданчиків.", cond: ["new"] },
+    { id: "rubble", group: "bulk", name: "Щебінь б/у (вторинний)", desc: "Дроблений бетон для відсипки доріг, основ і вирівнювання ділянки.", cond: ["used"] },
+  ];
+  const COND = { new: "Нові", used: "Б/у" };
+  // Посилання починається з /?request=1&quote=1, щоб request-attribution.js доклав gclid/utm
+  const order = (id, cond) => `/?request=1&quote=1&material=${id}${cond ? `&condition=${cond}` : ""}`;
+  const mcss = `.mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:0 0 18px}.mat{display:flex;flex-direction:column;margin:0;border-radius:18px;overflow:hidden;border:1px solid rgba(255,170,90,.42);background:rgba(24,12,8,.78)}.mat img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;background:#120804}.mat div{display:flex;flex-direction:column;gap:8px;flex:1;padding:14px 16px 16px}.mat h3{margin:0;font-size:18px}.mat p{margin:0;font-size:14px}.mat .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}.mat .btn{margin:0;min-height:44px;padding:0 16px;font-size:14px}.credits{font-size:12px;opacity:.7}.credits a{color:inherit}`;
+  const card = (m) => `<figure class="mat"><img src="/materials/${m.id}.webp" alt="${esc(m.name)}" width="900" height="640" loading="lazy" decoding="async"><div><h3>${esc(m.name)}</h3><p>${esc(m.desc)}</p><p class="act">${m.cond.map((c, i) => `<a class="btn${i ? " o" : ""}" href="${esc(order(m.id, c))}">${m.cond.length > 1 ? `${COND[c]}: дізнатися ціну` : "Дізнатися ціну"}</a>`).join("")}</p></div></figure>`;
+  const faq = [
+    ["Як дізнатися ціну на матеріал?", "Натисніть «Дізнатися ціну» біля потрібного матеріалу або зателефонуйте диспетчеру. Вкажіть кількість і адресу — диспетчер уточнить наявність, ціну та доставку."],
+    ["Чи є б/у плити й блоки?", "Так. Плити перекриття, дорожні плити та фундаментні блоки бувають нові й б/у. Оберіть стан у заявці, а диспетчер підбере варіанти."],
+    ["Як доставляють матеріали?", "Плити та блоки возить маніпулятор, який сам розвантажує на об’єкті. Пісок і щебінь — самоскид. Вартість доставки залежить від відстані та обсягу."],
+    ["Куди доставляєте?", "Миколаїв та Миколаївська область. Заявки з інших міст теж приймаємо — диспетчер скаже, чи можлива доставка."],
+  ];
+  const body = `<style>${mcss}</style><p>Залізобетонні вироби та сипучі матеріали з доставкою на ваш об’єкт у Миколаєві та області. Плити перекриття, дорожні плити, блоки ФБС — нові та б/у. Пісок і щебінь, у тому числі вторинний. Залиште заявку: диспетчер уточнить наявність, ціну та доставку.</p>${cta("Залишити заявку", order("slab"))}
+<h2>Залізобетонні вироби</h2><div class="mats">${MATS.filter((m) => m.group === "zbv").map(card).join("")}</div>
+<h2>Сипучі матеріали</h2><div class="mats">${MATS.filter((m) => m.group === "bulk").map(card).join("")}</div>
+<h2>Доставка</h2><ul><li>Плити й блоки привозить <a href="/orenda/manipulyator-mykolaiv/">маніпулятор</a> і сам розвантажує на об’єкті.</li><li>Пісок і щебінь — <a href="/orenda/samoskyd-mykolaiv/">самоскидом</a>, з вивантаженням у потрібному місці.</li><li>Ціну доставки диспетчер називає до підтвердження заявки.</li></ul>
+<h2>Як замовити</h2><ol><li>Обираєте матеріал і стан (новий чи б/у), вказуєте кількість та адресу.</li><li>Диспетчер перевіряє наявність і називає ціну з доставкою.</li><li>Узгоджуєте дату — матеріал привозять на об’єкт.</li></ol>
+${faqHtml(faq)}
+<div class="box"><strong>Потрібна ще й техніка?</strong><p>Екскаватор, навантажувач чи кран для робіт на тому ж об’єкті — <a href="/orenda/">оренда техніки в Миколаєві</a>.</p>${cta("Замовити матеріали", order("slab"))}</div>
+<p class="credits">Фото ілюстративні, обрізані. Автори: <a href="https://commons.wikimedia.org/w/index.php?curid=36333293" rel="noopener">Elie Malti, CC BY-SA 4.0</a>, <a href="https://commons.wikimedia.org/wiki/File:Bypass_road_made_of_big_concrete_plates.jpg" rel="noopener">Mateusz Konieczny, CC0</a>, <a href="https://www.flickr.com/photos/63067345@N06/8590144630" rel="noopener">Armcon Precast, CC BY 2.0</a>, <a href="https://www.flickr.com/photos/37996646802@N01/224099822" rel="noopener">cogdogblog, CC0</a>, <a href="https://www.flickr.com/photos/73449134@N04/8602625574" rel="noopener">ikewinski, CC BY 2.0</a>, <a href="https://commons.wikimedia.org/w/index.php?curid=19924041" rel="noopener">brewbooks, CC BY-SA 2.0</a>.</p>`;
+  const offers = { "@type": "OfferCatalog", name: "Будматеріали", itemListElement: MATS.map((m) => ({ "@type": "Offer", itemOffered: { "@type": "Product", name: m.name, description: m.desc, image: `${SITE}/materials/${m.id}.webp` }, areaServed: "Миколаївська область" })) };
+  write(path, page({ path, requestHref: order("slab"), title: "Будматеріали з доставкою в Миколаєві: плити, ФБС, пісок, щебінь", desc: "Плити перекриття, дорожні плити, блоки ФБС — нові та б/у. Пісок і щебінь з доставкою по Миколаєву та області. Залиште заявку — диспетчер назве ціну.", h1: "Будматеріали з доставкою — нові та б/у", body, crumbs: [["Головна", "/"], ["Будматеріали", path]], ld: [faqLd(faq), { ...svc("Будматеріали з доставкою", "Миколаївська область", path), serviceType: "Продаж і доставка будматеріалів", hasOfferCatalog: offers }], back: true, headCta: ["Замовити матеріали", order("slab")] }));
+}
 const today = new Date().toISOString().slice(0, 10);
-writeFileSync(join(ROOT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod><priority>${u === "/" ? "1.0" : u === "/orenda/" || u === "/roboty/" || u === "/katalog/" || u === "/vlasnykam/" ? "0.8" : u.split("/").filter(Boolean).length === 3 && u.startsWith("/katalog/") ? "0.7" : "0.6"}</priority></url>`).join("")}</urlset>\n`);
+writeFileSync(join(ROOT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod><priority>${u === "/" ? "1.0" : u === "/orenda/" || u === "/roboty/" || u === "/katalog/" || u === "/vlasnykam/" || u === "/budmaterialy/" ? "0.8" : u.split("/").filter(Boolean).length === 3 && u.startsWith("/katalog/") ? "0.7" : "0.6"}</priority></url>`).join("")}</urlset>\n`);
 console.log(`Згенеровано ${urls.length - 1} сторінок + sitemap (${SITE})`);
