@@ -1,4 +1,4 @@
-import { trackLead, trackSignup } from "./track.js";
+import { trackLead, trackSignup, trackCall } from "./track.js";
 import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "./supabaseClient";
@@ -489,11 +489,63 @@ const MK_WORKS = [
 ];
 
 // Випадний список видів робіт у формах заявки: вибір підставляє техніку й текст завдання
-function WorkSelect({ value, onPick, lang }) {
+// Використовуємо внутрішні назви з TYPES, незалежно від мови інтерфейсу.
+const WORK_BY_MACHINE = {
+  "Кран": [
+    ["Підйом вантажу", "Подъём груза", "Lifting loads"],
+    ["Монтаж плит і конструкцій", "Монтаж плит и конструкций", "Installing slabs and structures"],
+    ["Розвантаження", "Разгрузка", "Unloading"],
+  ],
+  "Маніпулятор": [
+    ["Доставка й розвантаження", "Доставка и разгрузка", "Delivery and unloading"],
+    ["Перевезення техніки", "Перевозка техники", "Equipment transport"],
+    ["Завантаження матеріалів", "Погрузка материалов", "Loading materials"],
+  ],
+  "Самоскид": [
+    ["Вивіз ґрунту", "Вывоз грунта", "Soil removal"],
+    ["Доставка піску або щебеню", "Доставка песка или щебня", "Sand or gravel delivery"],
+    ["Вивіз будівельного сміття", "Вывоз строительного мусора", "Construction waste removal"],
+  ],
+  "Екскаватор": [
+    ["Котловани й траншеї", "Котлованы и траншеи", "Pits and trenches"],
+    ["Планування ділянки", "Планировка участка", "Site grading"],
+    ["Завантаження ґрунту", "Погрузка грунта", "Loading soil"],
+  ],
+  "Міні-екскаватор": [
+    ["Роботи в обмеженому просторі", "Работы в тесных условиях", "Tight-space work"],
+    ["Траншеї під комунікації", "Траншеи под коммуникации", "Utility trenches"],
+  ],
+  "Автовишка": [
+    ["Монтаж на висоті", "Монтаж на высоте", "High-level installation"],
+    ["Обрізання дерев", "Обрезка деревьев", "Tree pruning"],
+  ],
+  "Гідромолот": [["Дроблення бетону", "Дробление бетона", "Concrete breaking"], ["Демонтаж фундаменту", "Демонтаж фундамента", "Foundation removal"]],
+  "Навантажувач": [["Завантаження матеріалів", "Погрузка материалов", "Loading materials"], ["Переміщення ґрунту", "Перемещение грунта", "Moving soil"]],
+  "Бульдозер": [["Планування майданчика", "Планировка площадки", "Site grading"], ["Розчищення ділянки", "Расчистка участка", "Site clearing"]],
+  "Грейдер": [["Профілювання дороги", "Профилирование дороги", "Road grading"], ["Вирівнювання основи", "Выравнивание основания", "Base grading"]],
+  "Каток": [["Ущільнення ґрунту", "Уплотнение грунта", "Soil compaction"], ["Ущільнення асфальту", "Уплотнение асфальта", "Asphalt compaction"]],
+};
+const MACHINE_HINTS = {
+  "Кран": "Вага вантажу, висота, виліт стріли й дата. Якщо невідомо — опишіть вантаж.",
+  "Маніпулятор": "Вага й розміри вантажу, маршрут і дата.",
+  "Самоскид": "Що і скільки везти, звідки, куди й коли.",
+  "Екскаватор": "Довжина, ширина, глибина та дата початку робіт.",
+  "Міні-екскаватор": "Ширина проїзду, глибина траншеї та дата.",
+  "Автовишка": "Робоча висота, умови під’їзду та дата.",
+};
+function worksFor(type) {
+  return WORK_BY_MACHINE[type]?.map(([uk, ru, en], i) => ({ id: type + "-" + i, type, uk, ru, en })) || MK_WORKS;
+}
+function clearWorkLabel(text, type, id) {
+  const old = worksFor(type).find((item) => item.id === id);
+  return old && [old.uk, old.ru, old.en].includes(text?.trim()) ? "" : text;
+}
+
+function WorkSelect({ type, value, onPick, lang }) {
   return (
     <select value={value} onChange={(e) => onPick(e.target.value)} style={inputStyle} aria-label="Вид робіт">
       <option value="">Оберіть вид робіт</option>
-      {MK_WORKS.map((w) => <option key={w.id} value={w.id}>{w[lang] || w.uk}</option>)}
+      {worksFor(type).map((w) => <option key={w.id} value={w.id}>{w[lang] || w.uk}</option>)}
       <option value="other">Інше</option>
     </select>
   );
@@ -3594,6 +3646,7 @@ export default function EquipmentMarketplace() {
               className={"glass-cta mk-call" + (mkRing ? " is-ring" : "")}
               data-magnetic
               onClick={() => {
+                trackCall();
                 setMkRing(true);
                 clearTimeout(mkRingTimer.current);
                 mkRingTimer.current = setTimeout(() => setMkRing(false), 1800);
@@ -6153,9 +6206,15 @@ function QuoteRequestForm({ onSubmit, user, initial, lang }) {
     setError("");
   };
   const [work, setWork] = useState("");
+  const changeMachine = (event) => {
+    const type = event.target.value;
+    setWork("");
+    setError("");
+    setForm((f) => ({ ...f, type, task: clearWorkLabel(f.task, f.type, work) }));
+  };
   const pickWork = (id) => {
-    const w = MK_WORKS.find((x) => x.id === id);
-    const prev = MK_WORKS.find((x) => x.id === work);
+    const w = worksFor(form.type).find((x) => x.id === id);
+    const prev = worksFor(form.type).find((x) => x.id === work);
     const prevLabel = prev ? (prev[lang] || prev.uk) : "";
     const label = w ? (w[lang] || w.uk) : "";
     setWork(id);
@@ -6184,7 +6243,7 @@ function QuoteRequestForm({ onSubmit, user, initial, lang }) {
     pending.current = true;
     setSubmitting(true);
     try {
-      const comment = [initial.service, `Об’єкт: ${address}`, task].filter(Boolean).join("\n");
+      const comment = [form.type === initial.type && initial.service, `Об’єкт: ${address}`, task].filter(Boolean).join("\n");
       const ok = await onSubmit({
         type: form.type,
         region: form.region === "Інше" ? address.slice(0, 80) : form.region,
@@ -6206,7 +6265,7 @@ function QuoteRequestForm({ onSubmit, user, initial, lang }) {
   const equipmentAndRegion = (
     <>
       <Field label="Яка техніка потрібна">
-        <select required value={form.type} onChange={set("type")} style={inputStyle}>
+        <select required value={form.type} onChange={changeMachine} style={inputStyle}>
           <option value="" disabled>Оберіть техніку</option>
           {TYPES.map((type) => <option key={type} value={type}>{tType(type, lang)}</option>)}
         </select>
@@ -6231,7 +6290,7 @@ function QuoteRequestForm({ onSubmit, user, initial, lang }) {
     <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
       {hasContext && (
         <details style={{ display: "grid", color: "#FFE6D0", fontSize: 13 }}>
-          <summary style={{ cursor: "pointer", paddingBlock: 8 }}>{initial.service || tType(form.type, lang)} · {form.region}</summary>
+          <summary style={{ cursor: "pointer", paddingBlock: 8 }}>{(form.type === initial.type && initial.service) || tType(form.type, lang)} · {form.region}</summary>
           <div style={{ display: "grid", gap: 10, paddingTop: 6 }}>{equipmentAndRegion}</div>
         </details>
       )}
@@ -6243,10 +6302,11 @@ function QuoteRequestForm({ onSubmit, user, initial, lang }) {
         <input required maxLength={140} value={form.address} onChange={set("address")} placeholder="Вулиця, район або населений пункт" style={inputStyle} />
       </Field>
       <Field label="Вид робіт">
-        <WorkSelect value={work} onPick={pickWork} lang={lang} />
+        <WorkSelect type={form.type} value={work} onPick={pickWork} lang={lang} />
       </Field>
       <Field label="Що потрібно зробити?">
-        <textarea required rows={3} maxLength={280} value={form.task} onChange={set("task")} placeholder="Наприклад, вирити котлован і вивезти ґрунт" style={{ ...inputStyle, resize: "vertical" }} />
+        {MACHINE_HINTS[form.type] && <small style={{ display: "block", marginBottom: 5 }}>{MACHINE_HINTS[form.type]}</small>}
+        <textarea required rows={3} maxLength={280} value={form.task} onChange={set("task")} placeholder={MACHINE_HINTS[form.type] || "Опишіть обсяг робіт і бажану дату"} style={{ ...inputStyle, resize: "vertical" }} />
       </Field>
       {!user && <input aria-hidden="true" name="hp_chk" tabIndex={-1} autoComplete="off" value={form.hp} onChange={set("hp")} style={{ position: "absolute", left: "-9999px", width: 1 }} />}
       {error && <div role="alert"><ErrorText>{error}</ErrorText></div>}
@@ -6280,9 +6340,14 @@ function RequestForm({ onSubmit, user, initial, t, lang }) {
   const [submitting, setSubmitting] = useState(false);
   const [isPublic, setIsPublic] = useState(false);
   const [work, setWork] = useState("");
+  const changeMachine = (event) => {
+    const type = event.target.value;
+    setWork("");
+    setForm((f) => ({ ...f, type, comment: clearWorkLabel(f.comment, f.type, work) }));
+  };
   const pickWork = (id) => {
-    const w = MK_WORKS.find((x) => x.id === id);
-    const prev = MK_WORKS.find((x) => x.id === work);
+    const w = worksFor(form.type).find((x) => x.id === id);
+    const prev = worksFor(form.type).find((x) => x.id === work);
     const prevLabel = prev ? (prev[lang] || prev.uk) : "";
     const label = w ? (w[lang] || w.uk) : "";
     setWork(id);
@@ -6334,25 +6399,26 @@ function RequestForm({ onSubmit, user, initial, t, lang }) {
       )}
 
       <StepLabel n={1} of={4} text={t("request_step_1")} />
+      <Field label="Яка техніка потрібна">
+        <select value={form.type} onChange={changeMachine} style={inputStyle}>
+          {TYPES.map((ty) => <option key={ty} value={ty}>{tType(ty, lang)}</option>)}
+        </select>
+      </Field>
+
       <Field label="Вид робіт">
-        <WorkSelect value={work} onPick={pickWork} lang={lang} />
+        <WorkSelect type={form.type} value={work} onPick={pickWork} lang={lang} />
       </Field>
       <Field label="Опишіть задачу">
         <textarea
           value={form.comment}
           onChange={set("comment")}
           rows={3}
-          placeholder="Наприклад: потрібен екскаватор для котловану під фундамент, або: візьму в оренду баштовий кран"
+          placeholder={MACHINE_HINTS[form.type] || "Опишіть обсяг робіт і бажану дату"}
           style={{ ...inputStyle, resize: "vertical" }}
         />
       </Field>
 
-      <StepLabel n={2} of={4} text={t("request_step_2")} />
-      <Field label="Яка техніка потрібна">
-        <select value={form.type} onChange={set("type")} style={inputStyle}>
-          {TYPES.map((ty) => <option key={ty} value={ty}>{tType(ty, lang)}</option>)}
-        </select>
-      </Field>
+      <StepLabel n={2} of={4} text={lang === "en" ? "Location" : lang === "ru" ? "Место работ" : "Місце робіт"} />
       <Field label="Регіон / об'єкт">
         <select value={form.region} onChange={set("region")} style={inputStyle}>
           {REGIONS.map((r) => <option key={r}>{r}</option>)}
