@@ -1,3 +1,4 @@
+import { AdConsent, AdOutcomes, currentClick, enabled as adOutcomesEnabled } from "./AdOutcomes.jsx";
 import { trackLead, trackSignup, trackCall } from "./track.js";
 import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
@@ -1390,6 +1391,8 @@ export default function EquipmentMarketplace() {
   const [filterRegion, setFilterRegion] = useState("Усі");
   const [showAddForm, setShowAddForm] = useState(false);
   const [editListing, setEditListing] = useState(null);
+  const adChoice = useRef(null);
+  const approvedClick = () => adChoice.current?.checked ? currentClick() : "";
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [detailListing, setDetailListing] = useState(null);
   const [modelId, setModelId] = useState(null); // відкрита сторінка моделі з каталогу
@@ -1940,7 +1943,7 @@ export default function EquipmentMarketplace() {
   };
 
   const handleSubmitGuestRequest = async (data) => {
-    const res = await deals.submitGuestRequest({ ...data, requesterName: data.requesterName || "Клієнт" });
+    const res = await deals.submitGuestRequest({ ...data, clickId: approvedClick(), requesterName: data.requesterName || "Клієнт" });
     if (!res.ok) {
       flashToast(deals.reasonText(res));
       return false;
@@ -1961,7 +1964,7 @@ export default function EquipmentMarketplace() {
       return false;
     }
     try {
-      const { error } = await supabase.from("requests").insert({
+      const payload = {
         client_id: user.id,
         type: data.type,
         region: data.region,
@@ -1974,7 +1977,9 @@ export default function EquipmentMarketplace() {
         comment: data.comment || null,
         contact: data.contact,
         requester_name: data.requesterName || user.name || null,
-      });
+      };
+      const click_id = approvedClick();
+      const {error} = click_id ? await supabase.rpc("tm_submit_ad",{payload,click_id,guest:false}) : await supabase.from("requests").insert(payload);
       if (error) throw error;
     } catch (e) {
       console.error("Supabase insert (requests) failed:", e.message || e);
@@ -4317,6 +4322,7 @@ export default function EquipmentMarketplace() {
           }}
           title={guestDone ? "Заявку прийнято" : aiPrefill?.material ? "Замовити будматеріали" : aiPrefill?.quickQuote ? "Розрахунок вартості" : t("request_title")}
         >
+          {!guestDone && <AdConsent choice={adChoice} />}
           {guestDone ? (
             <GuestRequestDone
               name={guestDone.name}
@@ -4581,6 +4587,7 @@ function DispatcherPanel(props) {
           />
         </div>
       )}
+      {view === "requests" && adOutcomesEnabled && <AdOutcomes />}
       {view === "requests" && <DispatcherRequests {...props} />}
       {view === "equipment" && (
         <div style={{ padding: "0 24px 48px" }}>

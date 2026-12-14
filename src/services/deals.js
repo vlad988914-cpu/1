@@ -144,7 +144,7 @@ export async function notifyDispatcher(payload) {
 
 // Заявка БЕЗ реєстрації: ім'я + контакт + що потрібно. Сервер перевіряє поля, ліміти та «пастку для ботів» (hp).
 export async function submitGuestRequest(d) {
-  const res = await call("submit_guest_request", {
+  const payload = {
     p_type: d.type,
     p_region: d.region,
     p_date_from: d.dateFrom || null,
@@ -154,7 +154,8 @@ export async function submitGuestRequest(d) {
     p_contact: d.contact,
     p_name: d.requesterName,
     p_hp: d.hp || null,
-  });
+  };
+  const res = d.clickId ? await call("tm_submit_ad", {payload,click_id:d.clickId,guest:true}) : await call("submit_guest_request",payload);
   if (res.ok && res.notify_token) notifyGuestRequest(res.request_id, res.notify_token);
   return res;
 }
