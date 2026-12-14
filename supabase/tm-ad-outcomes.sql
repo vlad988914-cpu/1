@@ -1,5 +1,6 @@
 -- Run once after confirming requests, profiles and submit_guest_request in staging.
 begin;
+set local lock_timeout='2s';
 create table public.tm_ad_leads (
   request_id bigint primary key references public.requests(id) on delete cascade,
   gclid text not null check (gclid ~ '^[A-Za-z0-9_][A-Za-z0-9_-]{5,255}$'),
@@ -15,7 +16,7 @@ alter table public.tm_ad_leads enable row level security;
 revoke all on public.tm_ad_leads from public, anon, authenticated;
 grant select on public.tm_ad_leads to authenticated;
 create policy tm_dispatch_read on public.tm_ad_leads for select to authenticated
-using (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='dispatcher'));
+using (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='dispatcher' and p.blocked is not true));
 
 -- Neither the public request nor a notification contains the advertising ID.
 create function public.tm_capture_ad() returns trigger
@@ -68,7 +69,7 @@ grant execute on function public.tm_submit_ad(jsonb,text,boolean) to anon,authen
 create function public.tm_outcome(rid bigint, next_stage text, amount numeric default null)
 returns void language plpgsql security definer set search_path='' as $$
 begin
-  if not exists(select 1 from public.profiles where id=auth.uid() and role='dispatcher')
+  if not exists(select 1 from public.profiles where id=auth.uid() and role='dispatcher' and blocked is not true)
     then raise insufficient_privilege; end if;
   update public.tm_ad_leads set stage=next_stage,changed_by=auth.uid(),
     qualified_at=case when next_stage='qualified' then now() else qualified_at end,
@@ -81,4 +82,5 @@ begin
 end $$;
 revoke all on function public.tm_outcome(bigint,text,numeric) from public,anon;
 grant execute on function public.tm_outcome(bigint,text,numeric) to authenticated;
+notify pgrst, 'reload schema';
 commit;
