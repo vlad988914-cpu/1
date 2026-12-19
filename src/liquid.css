@@ -444,3 +444,47 @@ select option:checked, select option:hover {
 @media (max-width: 520px) {
   .visitor-examples .hero-pill { min-height: 42px; }
 }
+
+#site-assistant-panel { --chat-viewport-fallback: 100vh; box-sizing: border-box; }
+@supports (height: 100dvh) {
+  #site-assistant-panel { --chat-viewport-fallback: 100dvh; }
+}
+#site-assistant-panel .ai-panel-header { flex: none; gap: 6px; }
+#site-assistant-panel .ai-panel-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#site-assistant-panel .ai-panel-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+#site-assistant-panel .ai-panel-call,
+#site-assistant-panel .ai-panel-close,
+#site-assistant-panel .ai-voice-toggle {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 44px; min-height: 44px; padding: 0 6px;
+  border: 1px solid #ffd5b3; border-radius: 8px;
+  background: #742506; color: #fff2df; font-weight: 700; text-decoration: none;
+}
+#site-assistant-panel .ai-panel-close { font-size: 25px; line-height: 1; cursor: pointer; }
+#site-assistant-panel .ai-panel-call:focus-visible,
+#site-assistant-panel .ai-panel-close:focus-visible,
+#site-assistant-panel .ai-voice-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#site-assistant-panel .ai-panel-body { min-height: 0; overscroll-behavior-y: contain; }
+#site-assistant-panel .ai-panel-input { flex: none; min-height: 44px; }
+#site-assistant-panel .ai-panel-input input { min-width: 0; }
+@media (max-width: 680px), (max-height: 680px) {
+  #site-assistant-panel {
+    --chat-inset-top: max(8px, env(safe-area-inset-top, 0px));
+    --chat-inset-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    top: calc(var(--chat-visible-top, 0px) + var(--chat-inset-top));
+    bottom: auto;
+    height: min(600px, max(0px, calc(var(--chat-visible-height, var(--chat-viewport-fallback)) - var(--chat-inset-top) - var(--chat-inset-bottom))));
+    max-height: none;
+  }
+}
+@media (max-width: 680px) {
+  #site-assistant-panel {
+    left: max(8px, env(safe-area-inset-left, 0px));
+    right: max(8px, env(safe-area-inset-right, 0px));
+    width: auto;
+    max-width: none;
+  }
+  #site-assistant-panel .ai-panel-header { padding: 4px 8px; }
+  #site-assistant-panel .ai-panel-input input { font-size: 16px; }
+  .visitor-ai-fab[aria-expanded="true"] { display: none; }
+}
