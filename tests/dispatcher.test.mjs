@@ -141,3 +141,11 @@ test("typos are normalized for matching, and facts are not re-requested", ()=>{
   assert.doesNotMatch(a.reply,/Який потрібен об’єм/);
   assert.deepEqual(readyAdvice("Треба викопати траншею міні-екскаватором і вивезти землю","uk").types,["Міні-екскаватор","Самоскид"]);
 });
+
+test("Russian off-topic question and Ukrainian comparison get localized first-line answers", ()=>{
+  const question="Как приготовить борщ?";
+  assert.equal(replyLanguage(question, "uk"),"ru");
+  assert.match(briefQuestion(conversationKind(question), replyLanguage(question,"uk")),/^Извините/);
+  const truckAndExcavator=readyAdvice("А в чому різниця між екскаватором і самоскидом?","uk");
+  assert.match(truckAndExcavator.reply, /Екскаватор копає й завантажує, самоскид перевозить/);
+});
