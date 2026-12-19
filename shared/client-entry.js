@@ -50,6 +50,8 @@ export function sameExcavation(previous, next) {
 // to repeat its name. Require explicit labels; other text is left unchanged.
 export function excavationVolumeInput(previous, next) {
   if (family(next) || !family(previous || "")) return next;
-  if (!/(?:довжина|длина|length)/iu.test(next) || !/(?:ширина|width)/iu.test(next) || !/(?:глибина|глубина|depth)/iu.test(next)) return next;
+  // A dictated triple is meaningful only after a pit/trench and with explicit metres.
+  const triple = /^\s*\d+(?:[.,]\d+)?(?:\s*(?:[xх×*]|на)\s*\d+(?:[.,]\d+)?){2}\s*(?:м|m|метр(?:а|ов|ів|и)?)\.?\s*$/iu.test(next);
+  if (!triple && (!/(?:довжина|длина|length)/iu.test(next) || !/(?:ширина|width)/iu.test(next) || !/(?:глибина|глубина|depth)/iu.test(next))) return next;
   return (family(previous) === "trench" ? "Траншея. " : "Котлован. ") + next;
 }
