@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { supabase } from "./supabaseClient";
 import { PageShell, Plate, Label, badgeStyle, miniBtn, ErrorText, Field, primaryBtn, smallBtn, selectStyle, inputStyle, Modal, RoleTag, lgGlass } from "./ui.jsx";
 import { asksPrice, ownerQuote, safeReply, pitVolume, answerFromKnowledge, FALLBACK_ANSWER, JOB_PILLS, HELPER_PILLS } from "../shared/workKnowledge.js";
-import { replyLanguage, dispatcherRegion, materialDetails, jobAdvice, requestsAvailability, availabilityText, supportReply } from "../shared/dispatcher.js";
+import { replyLanguage, dispatcherRegion, materialDetails, readyAdvice, conversationKind, briefQuestion, normalizeJobWords, requestsAvailability, availabilityText, supportReply } from "../shared/dispatcher.js";
 import { ClientCabinet, OwnerCabinet, NotificationsPanel, BookingForm, AvailabilityCalendar } from "./cabinets.jsx";
 import { WantedBoard, RespondForm } from "./wanted.jsx";
 import { ListingReviews } from "./reviews.jsx";
@@ -5508,6 +5508,7 @@ function AiAssistant({ onRegisterEquipment, lang, user, onPrefillRequest, onView
   const send = async (override) => {
     const text = (typeof override === "string" ? override : input).trim();
     if (!text || loading) return;
+    const matchingText = normalizeJobWords(text);
     const nextMessages = [...messages, { role: "user", text }];
     setMessages(nextMessages);
     setInput("");
@@ -5537,12 +5538,13 @@ function AiAssistant({ onRegisterEquipment, lang, user, onPrefillRequest, onView
         return;
       }
 
-      const region = dispatcherRegion(text) || ctx.region;
-      const intent = assistantIntent(text);
+      const flow = conversationKind(text, ctx);
+      const region = dispatcherRegion(matchingText) || ctx.region;
+      const intent = assistantIntent(matchingText);
       const materialMode = !!ctx.material || (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("assistant") === "materials");
-      const material = materialDetails(text, materialMode);
-      const availability = requestsAvailability(text);
-      const quoteAsked = asksPrice(text) || /реквізит|реквизит|прийми оплат|прими оплат|підпиши договір|подпиши договор|payment details|sign the contract/i.test(text);
+      const material = materialDetails(matchingText, materialMode);
+      const availability = requestsAvailability(matchingText) || flow === "availability-followup";
+      const quoteAsked = asksPrice(matchingText) || /реквізит|реквизит|прийми оплат|прими оплат|підпиши договір|подпиши договор|payment details|sign the contract/i.test(text);
       const quote = localized(
         "Вартість розрахує особисто Володимир.",
         "Стоимость рассчитает лично Владимир.",
@@ -5550,6 +5552,15 @@ function AiAssistant({ onRegisterEquipment, lang, user, onPrefillRequest, onView
       );
       const availabilityNote = availability ? " " + availabilityText[language] : "";
       const availableOptions = ["Створити заявку", "Інша задача"];
+      if (["outside", "clarify", "earth", "unit"].includes(flow)) {
+        emit(briefQuestion(flow, language), { options: flow === "outside" ? JOB_PILLS.slice(0, 4) : ["Інша задача"] });
+        return;
+      }
+      if (flow === "availability-followup") {
+        setCtx({ ...ctx, text: [ctx.text, text].filter(Boolean).join(". ") });
+        emit(availabilityText[language], { options: availableOptions });
+        return;
+      }
       const support = supportReply(text, language, "+380 98 131 97 25");
       if (support) {
         emit(support.text + (!support.urgent && availability ? availabilityNote : ""),
@@ -5583,7 +5594,7 @@ function AiAssistant({ onRegisterEquipment, lang, user, onPrefillRequest, onView
         ) + availabilityNote, { options: availableOptions, intent: intent === "request" ? "request" : undefined });
         return;
       }
-      const volume = pitVolume(text);
+      const volume = pitVolume(matchingText);
       if (volume) {
         const haul = /(?:вив[оі]з|вивез|вывоз|вывез|haul)/iu.test(text) && !/(?:без|не потріб\p{L}*|не нужен)\s+(?:вив[оі]з|вывоз)/iu.test(text);
         const explicitNoHaul = /(?:без|не потріб\p{L}*|не нужен)\s+(?:вив[оі]з|вывоз)/iu.test(text);
@@ -5613,8 +5624,8 @@ function AiAssistant({ onRegisterEquipment, lang, user, onPrefillRequest, onView
         emit(localized("Відкрийте форму й перевірте дані перед надсиланням.", "Откройте форму и проверьте данные перед отправкой.", "Open the form and review the details before submitting."), { intent: "request" });
         return;
       }
-      const advice = !isChip || /знести|дорога|вивезти|розбити|залити/i.test(text) ? jobAdvice(text, language) : null;
-      const local = localAssistantReply(text, ctx);
+      const advice = !isChip || /знести|дорога|вивезти|розбити|залити/i.test(text) ? readyAdvice(matchingText, language) : null;
+      const local = localAssistantReply(matchingText, ctx);
       const detailsRequested = /як[аи] технік|что подойд|що підход|яке обладн|що краще|что лучше|які роботи|what (?:equipment|machine)|which (?:machine|equipment)/iu.test(text);
       if (quoteAsked && !detailsRequested) {
         const types = ctx.types.length ? ctx.types : advice?.types.length ? advice.types : local.types || (local.type ? [local.type] : []);
@@ -5646,15 +5657,19 @@ function AiAssistant({ onRegisterEquipment, lang, user, onPrefillRequest, onView
       // The curated local guide can mention cost factors without quoting a price.
       // For free-form upstream responses keep the strict existing no-price filter.
       let parsed = local;
+      if (flow === "unclear" && local.reply === FALLBACK_ANSWER.reply) {
+        emit(briefQuestion("clarify", language), { options: JOB_PILLS.slice(0, 4) });
+        return;
+      }
       if (local.reply === FALLBACK_ANSWER.reply || (!isChip && language !== "uk")) {
         try {
           parsed = safeReply(await callAssistantApi(nextMessages), text);
         } catch {
           if (language !== "uk" || local.reply === FALLBACK_ANSWER.reply) {
             parsed = { ...FALLBACK_ANSWER, reply: localized(
-              "Я допомагаю з будівельними роботами, орендою техніки й матеріалами. Опишіть задачу або оберіть вид робіт.",
-              "Я помогаю со строительными работами, арендой техники и материалами. Опишите задачу или выберите вид работ.",
-              "I can help with construction work, equipment hire and materials. Please describe the job or choose a work category."
+              "Підкажіть, що треба зробити на об’єкті або який матеріал привезти?",
+              "Подскажите, какую работу нужно выполнить или какой материал привезти?",
+              "What work do you need done, or what material should be delivered?"
             ) };
           }
         }

@@ -4,7 +4,7 @@ export function replyLanguage(text, fallback = "uk") {
   const cyr = /[а-яіїєґ]/iu.test(text);
   if (!cyr) return /[a-z]/i.test(text) ? "en" : fallback;
   if (/[іїєґ]/iu.test(text)) return "uk";
-  if (/[ыэёъ]/iu.test(text) || /\b(?:the|please)\b|сколько|нужно|нужен|нужна|нужны|подойд|хочу сдать|ворота|работы|в наличии|экскаватор|погрузчик|блоков|подскаж|заказ|размер|что лучше/iu.test(text)) return "ru";
+  if (/[ыэёъ]/iu.test(text) || /\b(?:the|please)\b|сколько|скока|скок|извините|расскажи|где|нужно|нужен|нужна|нужны|подойд|хочу сдать|ворота|работы|в наличии|экскаватор|погрузчик|блоков|подскаж|заказ|размер|что лучше/iu.test(text)) return "ru";
   return fallback;
 }
 
@@ -190,4 +190,87 @@ export function supportReply(text, lang, phone) {
     "I cannot accept payments, share payment instructions or sign contracts. Confirm price, payment and paperwork with Vladimir after submitting a request."
   ) };
   return null;
+}
+
+// Keep unclear requests separate from clearly unrelated ones. Neither should
+// erase a draft or force a visitor to register. Match the task, not one noun.
+const WORK_WORDS = /ґрунт|грунт|копа|копн|викоп|выкоп|засип|засып|щеб|пісок|піску|песок|песк[ау]|грав[іи]|екскават|экскават|эксковатор|екскаватр|котлован|котлаван|транше|трактор|навантаж|погруз|достав|самоскид|самосвал|кран|бульдоз|каток|грейдер|бурін|бурени|бурит|фундам|фбс|плит|будматеріал|стройматериал|бетон|сніг|снег|дренаж|канав|під[’'ʼ]?їзд|под[ъь]?езд|дорог|демонтаж|знес|снос|знести|вивез|вывез|вивоз|вывоз|ділянк|участок|маніпулятор|манипулятор|гі?дромолот|гидромолот|ущільнен|уплотнен|комунікац|кабел|труб|опалуб|заявк|оренд|аренд|диспетчер|реєстр|регистри|оголошен|користувач|власник|комісі|комисси|оплат[аиу]|реквізит|реквизит|брон[ьюі]|догов[іо]р|\b(?:excavator|construction|contractor|crane|tractor|loader|dumper|dump truck|equipment|backfill|compaction|grade|grading|skid steer|snow|driveway|drainage|trench|pit|concrete|aggregate|gravel|sand|asphalt|demolition|soil|earthworks|foundation|slabs?|quote|dispatcher|bookings?|rent|rental|hire|contract|payments?|listings?|register|request)\b/iu;
+const CLEAR_OFFTOPIC = /борщ|рецепт|(?:футбол|матч|чемпионат|чемпіонат)|турист|готел|отел|авіаквит|авиабил|погода|weather|bitcoin|біткоїн|биткоин|фільм|фильм|youtube|ютуб|кросівк|кроссовк|столиц[аяу]|президент|психолог|лікува|лечени|ресторан|доставка їжі|доставка еды|курс валют|гороскоп|вірш|стих(?:и|отворен)|анекдот|жарт|шутк|пісн[яюі]|песн[яюи]|\b(?:recipe|football|hotel|horoscope|poem|song|joke|movie|bitcoin|sneakers|restaurant|medical advice|capital of)\b/iu;
+const CREATIVE_OFFTOPIC = /(?:напиши|склади|придумай|розкажи|расскажи|write|compose|tell).{0,28}(?:вірш|стихотвор|анекдот|жарт|шутк|пісн[яюі]|песн[яюи]|\bpoem\b|\bsong\b|\bjoke\b)/iu;
+const QUICK_MORE = /^(?:показати ще|show more|ещ[её] вариант|інша задача|друга задача|другая задача|new task|опишу свою задачу)/iu;
+const SOCIAL = /^(?:привіт|вітаю|доброго дня|доброго ранку|добрий день|здрасте|здравствуйте|привет|добрый день|доброе утро|hi|hello|hey|дякую|спасибо|thanks|thank you)[!.\s]*$/iu;
+const VAGUE = /^(?:треба|потрібно|потрібен|потрібна|нужно|нужен|нужна|хочу|допоможіть|помогите|help(?: me)?|need (?:it|this)|оце|це|таке|это|такое|робота|работа|щось|что-то)(?:\s+(?:таке|це|оце|такое|это|терміново|срочно|щось|на завтра|завтра|мені|мне)){0,4}[!?.\s]*$/iu;
+const PRICE_SHORT = /^(?:а\s+)?(?:скільки|сколько|ціна|цена|шо по ціні|ціна питання|поч[еоё]м|how much|price|cost|скока)[?! .]*$/iu;
+const AREA_ONLY = /^(?:(?:а\s+)?(?:місто\s+)?(?:в|у|in)\s+)?[\p{L}’'\- ]{3,34}[?! .]*$/iu;
+const SHORT_TIME = /^(?:а\s+|і\s+|а на\s+|на\s+|and\s+|how about\s+|for\s+)?(?:сьогодні|завтра|післязавтра|сегодня|послезавтра|today|tomorrow|this weekend|на вихідних|на выходных)[?! .]*$/iu;
+
+export function briefQuestion(kind, lang = "uk") {
+  const scripts = {
+    outside: [
+      "Перепрошую, це поза темою ТехМайданчика. Що вам потрібно: підібрати техніку, замовити роботи чи знайти будматеріали?",
+      "Извините, это не по теме ТехМайданчика. Что вам нужно: подобрать технику, заказать работы или найти стройматериалы?",
+      "Sorry, that’s outside TechMaydan’s scope. Do you need equipment, construction work or building materials?",
+    ],
+    clarify: [
+      "Підкажіть, яку роботу потрібно зробити або що треба привезти?",
+      "Подскажите, какую работу нужно сделать или что привезти?",
+      "What work do you need done, or what would you like delivered?",
+    ],
+    earth: [
+      "Вам потрібно привезти ґрунт, вивезти його чи розрівняти на ділянці?",
+      "Нужно привезти грунт, вывезти его или разровнять на участке?",
+      "Do you need soil delivered, removed or levelled on site?",
+    ],
+    unit: [
+      "Це тонни, кубометри чи штуки?",
+      "Это тонны, кубометры или штуки?",
+      "Is that in tonnes, cubic metres or individual pieces?",
+    ],
+  };
+  return (scripts[kind] || scripts.clarify)[({uk:0,ru:1,en:2})[lang] ?? 0];
+}
+
+export function conversationKind(input, ctx = {}) {
+  const text = input.trim().replace(/\s+/g," ");
+  const hasContext = Boolean(ctx.text || ctx.types?.length || (ctx.material && ctx.material !== "choose"));
+  const matter = WORK_WORDS.test(text);
+  if (!text || QUICK_MORE.test(text) || SOCIAL.test(text)) return "normal";
+  if (!/[\p{L}\p{N}]/u.test(text)) return "clarify";
+  const directJob = /^(?:привіт[,. ]+|hello[,. ]+)?(?:мені\s+|мне\s+)?(?:потріб\p{L}*|треба|нуж\p{L}*|замов\p{L}*|закаж\p{L}*|we need|i need).{0,100}(?:котл|транш|кран|екскават|экскават|бетон|робот|самоскид|щеб|trench|crane|excavator|equipment|concrete)/iu.test(text);
+  if (!directJob && (CREATIVE_OFFTOPIC.test(text) || /(?:заброню|заброниру|book|reserve).{0,28}(?:готел|отел|hotel)/iu.test(text))) return "outside";
+  if (CLEAR_OFFTOPIC.test(text) && !matter) return "outside";
+  if (/^(?:\s*(?:треба|потрібна|нужна|need))?\s*(?:землю|земля|ґрунт|грунт|soil|earth)[?! .]*$/iu.test(text)) return "earth";
+  if (/^[0-9]+(?:[.,][0-9]+)?[?! .]*$/.test(text)) return ctx.material && ctx.material !== "choose" ? "unit" : "clarify";
+  if (SHORT_TIME.test(text)) return hasContext ? "availability-followup" : "clarify";
+  if (VAGUE.test(text) || (!hasContext && PRICE_SHORT.test(text))) return "clarify";
+  const place = dispatcherRegion(text);
+  if (place && AREA_ONLY.test(text) && (!matter || /^(?:[ву]|in)\s/iu.test(text) || text.replace(/[?! .]+$/u, "").toLowerCase() === place.toLowerCase())) return "clarify";
+  return matter || hasContext ? "normal" : "unclear";
+}
+
+export function normalizeJobWords(text) {
+  return text
+    .replace(/(?:^|[^\p{L}])(?<bad>скока|скок)(?=$|[^\p{L}])/giu, (m,bad) => m.slice(0,m.length-bad.length) + "сколько стоит")
+    .replace(/екскаватр|эксковатор|ексковатор/giu,"екскаватор")
+    .replace(/котлаван/giu,"котлован")
+    .replace(/миколаев/giu,"Миколаїв");
+}
+
+// A known task can often be clarified without asking for information already given.
+export function readyAdvice(text, lang) {
+  const standard = jobAdvice(text,lang);
+  const tank = text.match(/(\d+(?:[.,]\d+)?)\s*(?:м[³3]|m[³3]|куб(?:ов|ів)?)(?!\p{L})/iu);
+  if (standard && tank && /залити.{0,18}бетон|заливк|pour\p{L}*.{0,12}concrete/iu.test(text)) {
+    const v = tank[1];
+    return { ...standard, reply: ({
+      uk: `Об’єм записав: ${v} м³. Якщо міксер не під’їде, диспетчер перевірить можливість подачі бетононасосом. Яка відстань від місця для міксера до опалубки?`,
+      ru: `Объём записал: ${v} м³. Если миксер не подъедет, диспетчер проверит возможность подачи бетононасосом. Какое расстояние до опалубки?`,
+      en: `I noted ${v} m³. If the mixer cannot reach the pour, the dispatcher can check a concrete pump. How far is the mixer parking point from the formwork?`,
+    })[lang] };
+  }
+  if (standard && /вив[оі]з|вивез|вывоз|вывез|haul away/iu.test(text) && /котлован|транше|знес|знести|снести|демонтаж|пн[іеё]|stump|trench|foundation pit|demoli/iu.test(text) &&
+      !/(?:без|не потріб\p{L}*|не нужен)\s+(?:вив[оі]з|вывоз)|no haul/iu.test(text)) {
+    return { ...standard, types: [...new Set([...standard.types,"Самоскид"])] };
+  }
+  return standard;
 }

@@ -89,3 +89,55 @@ test("stop-work, guest route and business FAQ take precedence", () => {
   assert.match(supportReply("Як змінити оголошення власника?", "uk", "123").text,/Редагувати/);
   assert.match(supportReply("Чи можна оплатити зараз картою і отримати договір?", "uk", "123").text,/не приймаю оплату/);
 });
+
+import { conversationKind, briefQuestion, normalizeJobWords, readyAdvice } from "../shared/dispatcher.js";
+const chatCases = [
+  ["outside", "Напиши рецепт борщу"], ["outside","Как приготовить борщ?"],
+  ["outside","Give me a pancake recipe"], ["outside","Яка сьогодні погода в Миколаєві?"],
+  ["outside","What is the weather in Odesa?"], ["outside","Покажи матч чемпіонату"],
+  ["outside","Забронюй готель у Львові"], ["outside","Курс валют і біткоїна"],
+  ["outside","Напиши пісню про екскаватор"], ["outside","Write a poem about a crane"],
+  ["outside","Розкажи анекдот про самоскид"], ["outside","Що подивитись на YouTube?"],
+  ["outside","Яка столиця Франції?"], ["outside","Де купити кросівки?"],
+  ["outside","Tell me the capital of Japan"], ["outside","Порадь ресторан у Миколаєві"],
+  ["normal","Потрібен екскаватор на завтра, а ще напиши пісню"],
+  ["normal","Потрібне планування ділянки після дощу"],
+  ["normal","Погода зіпсувалася, як підготувати під’їзд?"],
+  ["normal","Рецепт бетонної суміші для фундаменту"],
+  ["normal","Самоскид на завтра, 6 рейсів"], ["normal","6 нових плит в Очаків"],
+  ["normal","Чим відрізняються екскаватори?"], ["normal","Можна відгукнутися на заявку?"],
+  ["normal","Де подивитись статус моєї заявки?"], ["normal","Чи приймаєте оплату картою?"],
+  ["normal","Куди телефонувати диспетчеру?"], ["normal","Є кран на завтра?"],
+  ["normal","Мені потрібен котлаван в миколаеве"], ["normal","скока коштує екскаватр?"],
+  ["normal","Can I hire a mini excavator without registering?"], ["normal","Знайшли невідому трубу"],
+  ["normal","Привіт"], ["normal","Спасибо!"], ["normal","Інша задача"],
+  ["earth","Треба землю"], ["earth","ґрунт?"], ["earth","soil"],
+  ["clarify","треба таке"], ["clarify","Хочу"], ["clarify","??"],
+  ["clarify","скока?"], ["clarify","ціна?"], ["clarify","на завтра?"],
+  ["clarify","Миколаїв"], ["clarify","у Вознесенську"], ["clarify","10"],
+  ["availability-followup","а завтра?",{text:"Потрібен кран"}],
+  ["availability-followup","tomorrow?",{types:["Міні-екскаватор"]}],
+  ["unit","10",{material:"blocks"}],
+  ["normal","Скільки?",{text:"Потрібен кран",types:["Кран"]}],
+  ["unclear","Мені таке як було минулого разу"],
+];
+for(const [kind,q,context] of chatCases) test(`dialog ${kind}: ${q}`,()=>{
+  const actual=conversationKind(q,context);
+  assert.equal(actual,kind,q);
+});
+test("off-topic replies apologize once and end on one practical site question", ()=>{
+  for (const [lang,sorry,subject] of [["uk",/Перепрошую/,/техніку/],["ru",/Извините/,/технику/],["en",/Sorry/,/equipment/]]) {
+    const reply=briefQuestion("outside",lang);
+    assert.match(reply,sorry);
+    assert.match(reply,subject);
+    assert.equal((reply.match(/\?/g)||[]).length,1);
+  }
+});
+test("typos are normalized for matching, and facts are not re-requested", ()=>{
+  assert.match(normalizeJobWords("скока ексковатор"), /сколько стоит екскаватор/);
+  assert.match(normalizeJobWords("котлаван миколаев"), /котлован Миколаїв/);
+  const a=readyAdvice("Хочу залити 6 м³ бетону, міксер не під’їде","uk");
+  assert.match(a.reply,/6 м³/);
+  assert.doesNotMatch(a.reply,/Який потрібен об’єм/);
+  assert.deepEqual(readyAdvice("Треба викопати траншею міні-екскаватором і вивезти землю","uk").types,["Міні-екскаватор","Самоскид"]);
+});
