@@ -519,3 +519,7 @@ select option:checked, select option:hover {
   color: #fff2df;
   border-inline-end: 1px solid #f2ae7c;
 }
+
+/* Keep Stop and the input reachable with an onscreen keyboard in landscape. */
+#site-assistant-panel { overflow-y: auto; overscroll-behavior: contain; }
+#site-assistant-panel .ai-panel-body { min-height: 64px; }

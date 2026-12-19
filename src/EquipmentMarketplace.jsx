@@ -6,7 +6,8 @@ import { supabase } from "./supabaseClient";
 import { PageShell, Plate, Label, badgeStyle, miniBtn, ErrorText, Field, primaryBtn, smallBtn, selectStyle, inputStyle, Modal, RoleTag, lgGlass } from "./ui.jsx";
 import { asksPrice, ownerQuote, safeReply, pitVolume, answerFromKnowledge, FALLBACK_ANSWER, JOB_PILLS, HELPER_PILLS } from "../shared/workKnowledge.js";
 import { quotePrefill, heroRoute, draftNote, sameExcavation, excavationVolumeInput } from "../shared/client-entry.js";
-import { startChatDictation, startChatSpeech, voiceStatusText } from "../shared/chat-voice.js";
+import { inferWork, cleanTask, requestBrief, briefHeader } from "../shared/request-brief.js";
+import { createVoiceDialog, startChatDictation, startChatSpeech, voiceStatusText } from "../shared/chat-voice.js";
 import { watchChatViewport } from "../shared/chat-viewport.js";
 import { technicalFaq } from "../shared/dispatcher-faq.js";
 import { replyLanguage, dispatcherRegion, materialDetails, readyAdvice, conversationKind, briefQuestion, normalizeJobWords, requestsAvailability, availabilityText, supportReply } from "../shared/dispatcher.js";
@@ -1969,7 +1970,7 @@ export default function EquipmentMarketplace() {
   };
 
   const handleSubmitRequest = async (data) => {
-    if (aiPrefill?.fromAI) data = { ...data, comment: ("AI · Вартість погоджує Володимир\n" + (data.comment || "")).slice(0, 500) };
+    if (aiPrefill?.fromAI) data = { ...data, comment: (briefHeader + "\n" + (data.comment || "")).slice(0, 500) };
     if (!user) return handleSubmitGuestRequest(data);
     if (!supabase || !user?.id || !user.hasProfile) {
       setShowRequestForm(false);
@@ -4453,7 +4454,7 @@ export default function EquipmentMarketplace() {
         onPrefillRequest={(data) => {
           setAiOpen(false);
           aiEvent("ai_request_open");
-          openRequestForm({ ...data, fromAI: true, quickQuote: !data?.material,
+          openRequestForm({ ...data, comment: cleanTask(data?.comment), fromAI: true, quickQuote: !data?.material,
             type: data?.type || "", region: data?.region || "", service: "" });
         }}
         onViewListing={(l) => openDetail(l)}
@@ -5416,6 +5417,8 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
   const [voiceStatus, setVoiceStatus] = useState("");
   const [dictationPreview, setDictationPreview] = useState("");
   const [voiceOn, setVoiceOn] = useState(false);
+  const [handsFree, setHandsFree] = useState(false);
+  const dialogRef = useRef(null);
   const voiceEnabled = useRef(false);
   const micSession = useRef(null);
   const voiceSession = useRef(null);
@@ -5456,6 +5459,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
   useEffect(() => {
     if (!open) return;
     return () => {
+      dialogRef.current?.stop();
       micSession.current?.cancel();
       voiceSession.current?.cancel();
       micSession.current = null;
@@ -5465,6 +5469,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
   }, [open]);
 
   const toggleListening = () => {
+    if (dialogRef.current?.active()) return dialogRef.current.interrupt();
     if (micSession.current?.isActive()) {
       if (voiceStatus === "mic-listening") micSession.current.stop();
       else {
@@ -5493,6 +5498,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
   };
 
   const toggleVoice = () => {
+    if (dialogRef.current?.active()) return dialogRef.current.stop();
     if (voiceEnabled.current) {
       voiceEnabled.current = false;
       voiceSession.current?.cancel();
@@ -5518,9 +5524,10 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
     } : null);
   };
 
-  const send = async (override) => {
+  const send = async (override, spoken = false) => {
     const text = (typeof override === "string" ? override : input).trim();
     if (!text || loading) return;
+    if (!spoken && dialogRef.current?.active()) dialogRef.current.stop();
     micSession.current?.cancel();
     voiceSession.current?.cancel();
     setVoiceStatus("");
@@ -5529,7 +5536,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
     setMessages(nextMessages);
     setInput("");
     setLoading(true);
-    const isChip = typeof override === "string";
+    const isChip = !spoken && typeof override === "string";
     const language = isChip ? dialogLanguage : replyLanguage(text, dialogLanguage);
     if (!isChip) setDialogLanguage(language);
     const localized = (uk, ru, en) => ({ uk, ru, en })[language] || uk;
@@ -5541,8 +5548,8 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
         const more = (listings || []).filter((l) => l.available && ctx.types.includes(l.type)).slice(0, 8);
         addAssistant({
           text: more.length
-            ? "Уся доступна техніка з каталогу для цієї роботи:"
-            : "Зараз у каталозі немає вільної техніки цього типу — залиште заявку, і диспетчер підбере власників.",
+            ? "Варіанти з каталогу. Доступність на потрібну дату перевірить диспетчер."
+            : "Не знайшов відповідних оголошень — залиште заявку, і диспетчер підбере власників.",
           matchedListings: more,
           showFollowUp: true,
         });
@@ -5658,7 +5665,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
       const detailsRequested = /як[аи] технік|что подойд|що підход|яке обладн|що краще|что лучше|які роботи|what (?:equipment|machine)|which (?:machine|equipment)/iu.test(text);
       if (quoteAsked && !detailsRequested) {
         const types = ctx.types.length ? ctx.types : advice?.types.length ? advice.types : local.types || (local.type ? [local.type] : []);
-        setCtx({ ...ctx, region, types, text: [ctx.text, isChip ? "" : text].filter(Boolean).join(". ").slice(0, 260) });
+        setCtx({ ...ctx, region, types, text: [ctx.text, isChip ? "" : cleanTask(text)].filter(Boolean).join(". ").slice(0, 260) });
         emit(quote + " " + localized(
           "Вкажіть завдання та місце робіт у заявці.",
           "Укажите задачу и место работ в заявке.",
@@ -5759,6 +5766,44 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
     }
   };
 
+  const turn = useRef(null);
+  useEffect(() => {
+    turn.current = { send, dialogLanguage };
+    const last = messages.at(-1);
+    if (open && !loading && last?.role === "assistant") {
+      dialogRef.current?.answer(last.text, dialogLanguage);
+    }
+  });
+  useEffect(() => {
+    if (!open) return;
+    const onHidden = (event) => {
+      if ((event.type === "pagehide" || document.hidden) && dialogRef.current?.active()) dialogRef.current.stop();
+    };
+    document.addEventListener("visibilitychange", onHidden);
+    window.addEventListener("pagehide", onHidden);
+    return () => {
+      document.removeEventListener("visibilitychange", onHidden);
+      window.removeEventListener("pagehide", onHidden);
+    };
+  }, [open]);
+  const toggleDialog = () => {
+    if (dialogRef.current?.active()) return dialogRef.current.stop();
+    if (loading || input.trim() || listening || !turn.current) return;
+    micSession.current?.cancel();
+    voiceSession.current?.cancel();
+    voiceEnabled.current = false;
+    setVoiceOn(false);
+    dialogRef.current = createVoiceDialog(window, {
+      language: () => turn.current.dialogLanguage,
+      sendText: text => turn.current.send(text, true),
+      status: setVoiceStatus, state: setHandsFree, preview: setDictationPreview,
+    });
+    dialogRef.current.start();
+  };
+  const dialogLabel = handsFree
+    ? (lang === "ru" ? "Остановить диалог" : lang === "en" ? "Stop voice chat" : "Зупинити діалог")
+    : (lang === "ru" ? "Голосовой диалог · автоотправка в чат" : lang === "en" ? "Voice chat · auto-send to chat" : "Голосовий діалог · автонадсилання в чат");
+
   return (
     <>
       <button type="button" ref={launcherRef} className="ai-fab visitor-ai-fab" onClick={() => (open ? closeChat() : setOpen(true))} aria-label="AI-помічник" aria-expanded={open} aria-controls="site-assistant-panel">
@@ -5786,7 +5831,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
             <button type="button"
               className={`ai-voice-toggle${voiceOn ? " on" : ""}`}
               onClick={toggleVoice}
-              aria-pressed={voiceOn}
+              disabled={handsFree} aria-pressed={voiceOn}
               aria-label={voiceOn ? "Вимкнути озвучення" : "Увімкнути озвучення"}
               title={voiceOn ? "Озвучення увімкнено" : "Озвучення вимкнено"}
             >
@@ -5938,6 +5983,14 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
             })()}
           </div>
 
+          {(!input.trim() || handsFree) && (
+            <button type="button" aria-pressed={handsFree} onClick={toggleDialog}
+              disabled={!handsFree && (loading || listening)}
+              style={{ flex: "none", minHeight: 44, margin: "2px 10px", color: "#fff", background: handsFree ? "#822318" : "#542715",
+                border: "1px solid #ffd09a", borderRadius: 12, fontSize: 13, cursor: "pointer" }}>
+              {handsFree ? "■ " : "◉ "}{dialogLabel}
+            </button>
+          )}
           <div className="ai-panel-cta" style={{ display: "flex", gap: 6, padding: "6px 10px", flexShrink: 0 }}>
             {["owner", "request"].map(action => {
               const active = messages[messages.length - 1]?.intent === action;
@@ -5963,7 +6016,8 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
             <button type="button"
               onClick={toggleListening}
               className={listening ? "ai-mic-btn active" : "ai-mic-btn"}
-              aria-label={lang === "ru" ? (listening ? "Остановить диктовку" : "Голосовой ввод") : lang === "en" ? (listening ? "Stop dictation" : "Voice input") : (listening ? "Зупинити запис" : "Голосове введення")}
+              disabled={loading}
+              aria-label={handsFree && !listening ? (lang === "ru" ? "Перебить и говорить" : lang === "en" ? "Interrupt and speak" : "Перервати й говорити") : lang === "ru" ? (listening ? "Остановить диктовку" : "Голосовой ввод") : lang === "en" ? (listening ? "Stop dictation" : "Voice input") : (listening ? "Зупинити запис" : "Голосове введення")}
               aria-pressed={listening}
             >
               {listening ? "■" : "🎤"}
@@ -5971,7 +6025,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
             <input
               ref={chatInputRef}
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => { if (handsFree) dialogRef.current.stop(); setInput(e.target.value); }}
               onKeyDown={(e) => e.key === "Enter" && send()}
               placeholder={listening ? "..." : t("ai_placeholder")}
             />
@@ -6388,7 +6442,7 @@ function QuoteRequestForm({ onSubmit, user, initial, lang, onAsk }) {
     region: initial.region,
     phone: user?.phone || "",
     address: "",
-    task: initial.fromAI ? (initial.comment || "").slice(0,280) : "",
+    task: initial.fromAI ? cleanTask(initial.comment).slice(0,280) : "",
     hp: "",
   });
   const [error, setError] = useState("");
@@ -6399,7 +6453,7 @@ function QuoteRequestForm({ onSubmit, user, initial, lang, onAsk }) {
     setForm((current) => ({ ...current, [key]: value }));
     setError("");
   };
-  const [work, setWork] = useState("");
+  const [work, setWork] = useState(() => inferWork(initial.type, initial.service || form.task));
   const changeMachine = (event) => {
     const type = event.target.value;
     setWork("");
@@ -6419,6 +6473,9 @@ function QuoteRequestForm({ onSubmit, user, initial, lang, onAsk }) {
     });
   };
 
+  const workLabel = worksFor(form.type).find(w => w.id === work)?.uk || (work === "other" ? "Інше" : "");
+  const brief = initial.fromAI ? requestBrief(form, workLabel) : "";
+  const excess = brief.length + briefHeader.length + 1 - 500;
   const submit = async (event) => {
     event.preventDefault();
     if (pending.current) return;
@@ -6434,10 +6491,14 @@ function QuoteRequestForm({ onSubmit, user, initial, lang, onAsk }) {
       setError("Оберіть техніку й регіон, вкажіть адресу та коротко опишіть роботу.");
       return;
     }
+    if (excess > 0) {
+      setError("Скоротіть опис або адресу на " + excess + " симв.");
+      return;
+    }
     pending.current = true;
     setSubmitting(true);
     try {
-      const comment = [form.type === initial.type && initial.service, `Об’єкт: ${address}`, task].filter(Boolean).join("\n");
+      const comment = brief || [form.type === initial.type && initial.service, workLabel && workLabel !== task && workLabel !== initial.service && workLabel, `Об’єкт: ${address}`, task].filter(Boolean).join("\n");
       const ok = await onSubmit({
         type: form.type,
         region: form.region === "Інше" ? address.slice(0, 80) : form.region,
@@ -6505,6 +6566,11 @@ function QuoteRequestForm({ onSubmit, user, initial, lang, onAsk }) {
         {MACHINE_HINTS[form.type] && <small style={{ display: "block", marginBottom: 5 }}>{MACHINE_HINTS[form.type]}</small>}
         <textarea required rows={3} maxLength={280} value={form.task} onChange={set("task")} placeholder={MACHINE_HINTS[form.type] || "Опишіть обсяг робіт і бажану дату"} style={{ ...inputStyle, resize: "vertical" }} />
       </Field>
+      {initial.fromAI && <details style={{ fontSize: 13, color: "#FFE6D0" }}>
+        <summary style={{ cursor: "pointer" }}>Завдання для диспетчера</summary>
+        <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{brief}</div>
+        <small>Телефон передається окремо. Час, наявність і ціну потрібно узгодити.</small>
+      </details>}
       {!user && <input aria-hidden="true" name="hp_chk" tabIndex={-1} autoComplete="off" value={form.hp} onChange={set("hp")} style={{ position: "absolute", left: "-9999px", width: 1 }} />}
       {error && <div role="alert"><ErrorText>{error}</ErrorText></div>}
       <button className="btn-premium-hover" type="submit" disabled={submitting} style={primaryBtn}>
