@@ -118,7 +118,11 @@ const TRANSLATIONS = {
     add_listing_title: "Додати техніку",
     ai_widget_title: "Помічник ТехМайданчика",
     ai_placeholder: "Опишіть задачу...",
-    ai_greeting: "Привіт! Опишіть, яку роботу потрібно виконати — підберу техніку, поясню варіанти й різницю між ними. Або оберіть вид робіт нижче.",
+    ai_register: "Зареєструвати техніку",
+    ai_request: "Оформити заявку",
+    ai_owner_help: "Щоб зберегти свою техніку на сайті, натисніть «Зареєструвати техніку». Для цього потрібен обліковий запис власника.",
+    ai_request_help: "Натисніть «Оформити заявку». Перевірте дані та додайте контакт. Наявність, ціну й строки уточнить диспетчер.",
+    ai_greeting: "Хочете додати свою техніку чи замовити роботи? Оберіть кнопку внизу або опишіть завдання.",
     faq_items: [
       { q: "Скільки коштує розміщення техніки в каталозі?", a: "Реєстрація та додавання оголошень безкоштовні. Ми не беремо комісію з угод — власник і клієнт домовляються напряму." },
       { q: "Як швидко підтвердять бронь?", a: "Диспетчер перевіряє техніку й дати та підтверджує вручну — зазвичай протягом години в робочий час. Підтвердження й контакт власника з'являться в «Моєму кабінеті», ви отримаєте сповіщення. Для цього потрібен акаунт — реєстрація займає хвилину." },
@@ -209,7 +213,11 @@ const TRANSLATIONS = {
     add_listing_title: "Добавить технику",
     ai_widget_title: "Помощник ТехМайданчика",
     ai_placeholder: "Опишите задачу...",
-    ai_greeting: "Привет! Опишите, какую работу нужно выполнить — подберу технику, объясню варианты и разницу между ними. Или выберите вид работ ниже.",
+    ai_register: "Зарегистрировать технику",
+    ai_request: "Оформить заявку",
+    ai_owner_help: "Чтобы сохранить свою технику на сайте, нажмите «Зарегистрировать технику». Понадобится аккаунт владельца.",
+    ai_request_help: "Нажмите «Оформить заявку». Проверьте данные и добавьте контакт. Наличие, цену и сроки уточнит диспетчер.",
+    ai_greeting: "Хотите добавить свою технику или заказать работы? Выберите кнопку внизу или опишите задачу.",
     faq_items: [
       { q: "Сколько стоит размещение техники в каталоге?", a: "Регистрация и добавление объявлений бесплатны. Мы не берём комиссию со сделок — владелец и клиент договариваются напрямую." },
       { q: "Как быстро подтвердят бронь?", a: "Диспетчер проверяет технику и даты и подтверждает вручную — обычно в течение часа в рабочее время. Подтверждение и контакт владельца появятся в «Моём кабинете», вы получите уведомление. Для этого нужен аккаунт — регистрация занимает минуту." },
@@ -300,7 +308,11 @@ const TRANSLATIONS = {
     add_listing_title: "Add equipment",
     ai_widget_title: "TechMaydanchik Assistant",
     ai_placeholder: "Describe your task...",
-    ai_greeting: "Hi! Describe the work you need done — I'll pick the equipment and explain the options and differences. Or choose a job type below.",
+    ai_register: "Register equipment",
+    ai_request: "Open request form",
+    ai_owner_help: "Select Register equipment to save your machine. An owner account is required.",
+    ai_request_help: "Open the request form, review the details and add your contact information. A dispatcher will check availability, price and timing.",
+    ai_greeting: "Listing equipment or hiring it? Choose a button below or describe the job.",
     faq_items: [
       { q: "How much does listing equipment in the catalog cost?", a: "Registration and adding listings are free. We don't take a commission from deals — the owner and client arrange things directly." },
       { q: "How fast is a booking confirmed?", a: "The dispatcher checks the equipment and dates and confirms manually — usually within an hour during business hours. The confirmation and the owner's contact appear in your cabinet and you get a notification. An account is needed — signing up takes a minute." },
@@ -4448,6 +4460,7 @@ export default function EquipmentMarketplace() {
       )}
 
       <AiAssistant
+        onRegisterEquipment={openAddListing}
         user={user}
         t={t}
         listings={listings}
@@ -5420,7 +5433,18 @@ function SectionItem({ item }) {
 }
 
 // ---- AI assistant: free-text task -> equipment/region/budget suggestion -> prefilled request form ----
-function AiAssistant({ user, onPrefillRequest, onViewListing, listings, t, open, setOpen }) {
+function assistantIntent(raw) {
+  const q = raw.toLowerCase().replace(/\s+/g, " ").trim();
+  if (/не (хочу|треба|потріб|нуж|буду)|не (реєстр|регистр|дода|добав|замов|заказ|збер|сохран)|don't want/.test(q)) return null;
+  const machine = /техн[іи]к|машин|екскават|экскават|кран|каток|самоскид|самосвал|бульдозер|навантажувач|погрузчик|трактор|equipment|excavator/.test(q);
+  const owner = (machine && /сдать|здати|сдаю|здаю/.test(q)) || /(?:зда[тюм]|сда[тюм]).{0,35}(?:оренд|аренд|техн)|власник техніки|владелец техники|розмістити оголошення|разместить объявление|rent out/.test(q) ||
+    (machine && /зберег|сохран|зареє|зарегистр|зарегестр|реєстр|регистр|додати|добавить|розміст|размест|register|list my|save my/.test(q));
+  const request = /заявк|замовити|заказать|оформити замовлення|оформить заказ|орендувати|арендовать|взяти в оренду|взять в аренду|book equipment|request a quote|rent an? |create request/.test(q) ||
+    (machine && /потріб|нужен|нужна|нужны|треба|шукаю|ищу|хочу нанять|i need/.test(q));
+  return owner === request ? null : owner ? "owner" : "request";
+}
+
+function AiAssistant({ onRegisterEquipment, user, onPrefillRequest, onViewListing, listings, t, open, setOpen }) {
   const [messages, setMessages] = useState([
     { role: "assistant", text: t("ai_greeting") },
   ]);
@@ -5493,6 +5517,15 @@ function AiAssistant({ user, onPrefillRequest, onViewListing, listings, t, open,
 
   const addAssistant = (msg) => setMessages((prev) => [...prev, { role: "assistant", ...msg }]);
 
+  const openOrder = () => {
+    setOpen(false);
+    const bundle = ctx.types.length > 1 ? " Потрібен комплект: " + ctx.types.join(", ") : "";
+    onPrefillRequest(ctx.text || ctx.types.length ? {
+      type: ctx.types[0], region: ctx.region, budget: null,
+      comment: [ctx.jobTitle, ctx.text].filter(Boolean).join(". ").slice(0, 300) + bundle,
+    } : null);
+  };
+
   const send = async (override) => {
     const text = (typeof override === "string" ? override : input).trim();
     if (!text || loading) return;
@@ -5503,20 +5536,22 @@ function AiAssistant({ user, onPrefillRequest, onViewListing, listings, t, open,
 
     try {
       // --- команди інтерфейсу (без звернення до ШІ) ---
-      if (/^(створити|залишити|оформити|создать|оставить)\s+заявк|^create request/i.test(text)) {
-        if (ctx.types.length) {
-          const bundle = ctx.types.length > 1 ? ` Потрібен комплект техніки: ${ctx.types.join(", ")}.` : "";
-          onPrefillRequest({
-            type: ctx.types[0],
-            region: ctx.region,
-            budget: null,
-            comment: ((ctx.jobTitle ? ctx.jobTitle + ". " : "") + ctx.text).slice(0, 300) + bundle,
-          });
-          addAssistant({ text: "Відкриваю форму заявки — перевірте дані й додайте контакт. Диспетчер підбере власників техніки.", showFollowUp: false });
+      const intent = assistantIntent(text);
+      if (intent) {
+        if (intent === "request") {
+          const parsed = localAssistantReply(text, ctx);
+          const type = [parsed.type, ...(parsed.types || [])].find(v => TYPES.includes(v));
+          const generic = /^(створити|залишити|оформити|создать|оставить|оформить) заявку[.!]?$/i.test(text);
+          if (!generic) setCtx(prev => ({
+            types: type ? [type] : prev.types,
+            region: parsed.region || prev.region,
+            jobTitle: "",
+            text: [type ? "" : prev.text, text].filter(Boolean).join(" ").slice(-300),
+          }));
         } else {
-          onPrefillRequest(null);
-          addAssistant({ text: "Відкриваю форму заявки. Опишіть у ній задачу — диспетчер підбере техніку.", showFollowUp: false });
+          setCtx({ types: [], region: null, jobTitle: "", text: "" });
         }
+        addAssistant({ text: t(intent === "owner" ? "ai_owner_help" : "ai_request_help"), intent });
         return;
       }
       if (/показати ще|show more|ещё вариант/i.test(text) && ctx.types.length) {
@@ -5735,6 +5770,7 @@ function AiAssistant({ user, onPrefillRequest, onViewListing, listings, t, open,
             {loading && <div className="ai-bubble assistant">Друкує…</div>}
             {!loading && (messages.length === 1 || messages[messages.length - 1]?.role === "assistant") && (() => {
               const last = messages[messages.length - 1];
+              if (last.intent) return null;
               const isFirst = messages.length === 1;
               const followUps = ctx.types.length
                 ? ["Показати ще варіанти", "Скільки це коштує?", "Створити заявку", "Інша задача"]
@@ -5756,7 +5792,7 @@ function AiAssistant({ user, onPrefillRequest, onViewListing, listings, t, open,
               };
               return (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-                  {pills.map((p) => (
+                  {pills.filter(p => p !== "Створити заявку").map((p) => (
                     <button key={p} onClick={() => send(p)} style={p === "Створити заявку" ? { ...chip, borderColor: "#FFE3BD", color: "#FFE3BD" } : chip}>
                       {p}
                     </button>
@@ -5771,6 +5807,20 @@ function AiAssistant({ user, onPrefillRequest, onViewListing, listings, t, open,
             })()}
           </div>
 
+          <div style={{ display: "flex", gap: 6, padding: "6px 10px", flexShrink: 0 }}>
+            {["owner", "request"].map(action => {
+              const active = messages[messages.length - 1]?.intent === action;
+              return (
+                <button type="button" key={action} disabled={loading}
+                  onClick={action === "owner" ? () => { setOpen(false); onRegisterEquipment(); } : openOrder}
+                  style={{ flex: 1, minWidth: 0, minHeight: 44, padding: 5, borderRadius: 12, border: "1px solid #FFE3BD",
+                    background: active ? "#FFE3BD" : "#762807", color: active ? "#481900" : "white",
+                    cursor: "pointer", fontWeight: 700, fontSize: 13, overflowWrap: "anywhere" }}>
+                  {t(action === "owner" ? "ai_register" : "ai_request")}
+                </button>
+              );
+            })}
+          </div>
           <div className="ai-panel-input">
             {speechSupported && (
               <button
