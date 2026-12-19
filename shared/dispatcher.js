@@ -4,7 +4,7 @@ export function replyLanguage(text, fallback = "uk") {
   const cyr = /[а-яіїєґ]/iu.test(text);
   if (!cyr) return /[a-z]/i.test(text) ? "en" : fallback;
   if (/[іїєґ]/iu.test(text)) return "uk";
-  if (/[ыэёъ]/iu.test(text) || /\b(?:the|please)\b|сколько|нужен|нужна|нужны|подойд|хочу сдать|ворота|работы|в наличии|экскаватор|погрузчик|блоков|подскаж|заказ|размер|что лучше/iu.test(text)) return "ru";
+  if (/[ыэёъ]/iu.test(text) || /\b(?:the|please)\b|сколько|нужно|нужен|нужна|нужны|подойд|хочу сдать|ворота|работы|в наличии|экскаватор|погрузчик|блоков|подскаж|заказ|размер|что лучше/iu.test(text)) return "ru";
   return fallback;
 }
 
@@ -40,8 +40,8 @@ const USED = /(?:б\s*\/?\s*у)(?!\p{L})|вживан|уживан|бывш\p{L}
 const NEW = /(?:^|[^\p{L}])(?:нов[іиыйо]|\bnew\b)/iu;
 const JOB_WITH_MATERIAL = /вивез|вывез|копа|навантаж|завантаж|погруз|landscap|(?:для|for).{0,24}(?:під.їзд|дорог|площ)|дроблен|подрібн|раздроб|haul\s+away/iu;
 export function materialDetails(text, materialMode = false) {
-  if (!materialMode && JOB_WITH_MATERIAL.test(text)) return null;
-  const material = /щеб|гравій|gravel|crushed (?:stone|concrete)/iu.test(text) ? (USED.test(text) || /crushed concrete/i.test(text) ? "rubble" : "gravel")
+  if (!materialMode && (JOB_WITH_MATERIAL.test(text) || /(?:візьму|орендую|найму|арендую|i need|rent a)\s+(?:кран|автокран|маніпулятор|манипулятор|самоскид|самосвал|truck|crane)/iu.test(text))) return null;
+  const material = /щеб|грав[іи]|gravel|crushed (?:stone|concrete)/iu.test(text) ? (USED.test(text) || /crushed concrete/i.test(text) ? "rubble" : "gravel")
     : /пісок|піску|піском|песок|песк[ау]|\bsand\b/iu.test(text) ? "sand"
     : /фбс|фундаментн\p{L}*\s+блок|foundation blocks|\bfbs\b/iu.test(text) ? "blocks"
     : /дорожн\p{L}*\s+плит|road slabs/iu.test(text) ? "road"
@@ -52,11 +52,11 @@ export function materialDetails(text, materialMode = false) {
   const state = conditions ? (USED.test(text) === NEW.test(text) ? null : USED.test(text) ? "used" : "new")
     : material === "rubble" ? "used" : ["sand", "gravel"].includes(material) ? "new" : null;
   const unit = text.match(/(\d+(?:[.,]\d+)?)\s*(тонн?\p{L}*|т(?!\p{L})|tons?\b|tonnes?\b|м[³3]|m[³3]|куб\p{L}*|шт\.?|штук\p{L}*|pcs\b|pieces?\b)/iu);
-  const count = conditions ? text.match(/(\d+)\s+(?:(?:вживан|уживан|нов|used|new)\p{L}*\s+)?(?:блок\p{L}*|плит\p{L}*|slabs?|blocks?|фбс|fbs)(?!\p{L})/iu) : null;
+  const count = conditions ? text.match(/(?:^|[^\p{L}\d.,-])(\d+)\s+(?:(?:б\s*\/?\s*у|вживан\p{L}*|уживан\p{L}*|нов\p{L}*|стар\p{L}*|дорожн\p{L}*|фундаментн\p{L}*|used|new|road|foundation|floor|hollow.core)\s+){0,4}(?:блок\p{L}*|плит\p{L}*|slabs?|blocks?|фбс|fbs)(?!\p{L})/iu) : null;
   return { material, condition: state, quantity: unit ? unit[1] + " " + unit[2] : count ? count[1] : "" };
 }
 
-export const requestsAvailability = text => /(?:вільн|наявн|в наличии|свободн|доступн|заброньовано|забронирова|забронюва|брон[ьюі]|availability|available|guarantee|reserve|booking|\bbook\b|чи є (?:машин|технік|кран|екскават))/iu.test(text);
+export const requestsAvailability = text => /(?:вільн|наявн|в наличии|свободн|доступн|заброньовано|забронирова|забронюва|брон[ьюі]|availability|available|guarantee|reserve|booking|\bbook\b|(?:чи\s+)?є\s+(?:машин|технік|кран|екскават|самоскид|маніпулятор)|\b(?:booked|free tomorrow)\b)/iu.test(text);
 export const availabilityText = {
   uk: "Наявність, дату й бронювання ще не підтверджено. Це перевірить диспетчер після заявки.",
   ru: "Наличие, дата и бронирование пока не подтверждены. Диспетчер проверит их после заявки.",
@@ -66,6 +66,27 @@ export const availabilityText = {
 // Short approved responses for ordinary jobs. More detailed Ukrainian guides
 // remain available on the existing category buttons.
 const GUIDES = [
+  [/сніг|снег|\bsnow\b/iu, ["Навантажувач", "Самоскид"], [
+    "Для прибирання снігу потрібен навантажувач із відвалом або ковшем. Якщо сніг не можна скласти поруч, окремо потрібен самоскид. Яка площа й чи потрібне вивезення?",
+    "Для уборки снега подойдёт погрузчик с отвалом или ковшом. Для вывоза отдельно нужен самосвал. Какова площадь и есть ли место для складирования?",
+    "A loader with a blade or bucket can clear the snow. Add a dump truck if it must be hauled away. What area needs clearing and can the snow be stockpiled on site?"
+  ]],
+  [/засипк|засыпк|ущільнен|уплотнен|backfill|compact(?:ion|ing)/iu, ["Навантажувач", "Каток"], [
+    "Для зворотної засипки матеріал розподіляють і ущільнюють шарами. У вузькій траншеї розгляньте віброплиту або трамбівку, на відкритій площі — каток. Яка ширина траншеї та який матеріал?",
+    "Для обратной засыпки материал распределяют и уплотняют слоями. В узкой траншее рассматривают виброплиту или трамбовку, на открытой площадке — каток. Какая ширина траншеи и какой материал?",
+    "Backfill is spread and compacted in layers. A plate compactor or rammer may suit a narrow trench; a roller may suit an open area. What are the trench width and fill material?"
+  ]],
+  [/маніпулятор|манипулятор|loader crane|truck.mounted crane/iu, ["Маніпулятор"], [
+    "Маніпулятор може привезти й розвантажити плити однією машиною. Власник має звірити вагу однієї плити, загальну вагу та вантажну таблицю на фактичному вильоті. Скільки важить одна плита?",
+    "Манипулятор может привезти и разгрузить плиты одной машиной. Владелец проверит вес одной плиты, общий вес и грузовую таблицу на фактическом вылете. Сколько весит одна плита?",
+    "A truck-mounted loader crane can transport and unload the slabs. The owner must check the weight per slab, total payload and capacity at the working radius. How heavy is each slab?"
+  ]],
+  [/(?:відмін|відрізн|отлич|разниц|difference|compare).{0,45}(?:самоскид|самосвал|dump truck).{0,30}(?:екскават|экскават|excavator)|(?:відмін|відрізн|отлич|разниц|difference|compare).{0,45}(?:екскават|экскават|excavator).{0,30}(?:самоскид|самосвал|dump truck)/iu, ["Екскаватор", "Самоскид"], [
+    "Екскаватор копає й завантажує, самоскид перевозить. Для котловану з вивезенням зазвичай потрібні обидва. У вас уже є чим завантажувати машину?",
+    "Экскаватор копает и загружает, самосвал перевозит грунт. Для котлована с вывозом обычно нужны оба. На объекте уже есть чем загружать?",
+    "An excavator digs and loads; a dump truck carries the spoil. Digging with haulage usually needs both. Is loading equipment already available on site?"
+  ]],
+
   [/міні.?екскават|мини.?экскават|mini.excavator/iu, ["Міні-екскаватор"], [
     "Для вузького проїзду розгляньте міні-екскаватор. Звірте паспортну ширину машини з найвужчим місцем проходу; перед копанням перевірте комунікації. Яка потрібна глибина траншеї?",
     "Для узкого проезда рассмотрите мини-экскаватор. Сверьте ширину машины по паспорту с самым узким местом; до копки проверьте подземные коммуникации. Какой глубины траншея?",
@@ -116,7 +137,7 @@ const GUIDES = [
     "Для перевозки нужен самосвал; погрузчик или экскаватор добавляют, если на объекте нечем загрузить. Каковы примерный объём и расстояние?",
     "Use a dump truck, plus loading equipment if none is on site. What is the approximate volume and haul distance?"
   ]],
-  [/залити бетон|заливк|pour\p{L}*.{0,12}concrete/iu, [], [
+  [/залити.{0,18}бетон|заливк|pour\p{L}*.{0,12}concrete/iu, [], [
     "Для заливки уточніть об’єм бетону, під’їзд для міксера й відстань до опалубки. Якщо міксер не під’їде, диспетчер може перевірити варіант із бетононасосом. Який потрібен об’єм?",
     "Для заливки уточните объём бетона, подъезд для миксера и расстояние до опалубки. Если миксер не подъедет, диспетчер проверит возможность подачи насосом. Какой объём нужен?",
     "Check the concrete volume, mixer access and distance to the formwork. If a mixer cannot reach it, the dispatcher can check pump options. What volume do you need?"
@@ -127,4 +148,46 @@ export function jobAdvice(text, lang) {
   if (!match) return null;
   const [, types, copy] = match;
   return { types: [...types], reply: copy[{uk:0,ru:1,en:2}[lang] ?? 0] };
+}
+
+// High-priority answers that should never go through an equipment suggestion or chatbot model.
+export function supportReply(text, lang, phone) {
+  const line = (uk, ru, en) => ({uk, ru, en})[lang] || uk;
+  const safety = /(?:невідом|невидом|невідома|неизвест|unknown|unmarked|непознач)\p{L}*.{0,22}(?:труб|кабел|pipe|cable)|(?:газ|кабел|труб|pipe|cable).{0,20}(?:пошкод|повред|damage)|запах.{0,12}(?:газ|gas)|smell.{0,6}gas/iu.test(text);
+  if (safety) return { urgent: true, text: line(
+    "Зупиніть роботи. Не торкайтеся труби чи кабелю, відійдіть і не підпускайте людей. Зв’яжіться з аварійною службою або власником мережі. Якщо є витік, запах газу чи негайна небезпека, телефонуйте 112 з безпечного місця. Не відновлюйте копання до дозволу фахівця.",
+    "Остановите работы. Не трогайте трубу или кабель, отойдите и не подпускайте людей. Свяжитесь с аварийной службой или владельцем сети. При утечке, запахе газа или немедленной опасности звоните 112 из безопасного места. Не продолжайте копать без разрешения специалиста.",
+    "Stop work. Do not touch the pipe or cable; move away and keep others clear. Contact the utility owner or emergency service. If there is a leak, a smell of gas or immediate danger, call 112 from a safe place. Do not resume digging without professional clearance."
+  ) };
+  if (/(?:без|не|обов.язк|потріб|нуж|without|must|have to|need to).{0,26}(?:реєстр|регистр|register|sign up)|(?:реєстр|регистр|register|sign up).{0,30}(?:заявк|оренд|аренд|rent|hire)/iu.test(text) && !/власник|владелец|зда[тю]|сда[тю]|rent out|list my|сво[ює]/iu.test(text)) return { forRequest: true, text: line(
+    "Початкову заявку на підбір можна залишити без реєстрації. Для відстеження в кабінеті потрібен акаунт. Якщо хочете лише залишити заявку, натисніть «Оформити заявку».",
+    "Первичную заявку на подбор можно оставить без регистрации. Для отслеживания в кабинете нужен аккаунт. Чтобы просто оставить заявку, нажмите «Оформить заявку».",
+    "You can submit an initial equipment request without creating an account. You need an account to track requests in the dashboard. To start, choose “Submit request”."
+  ) };
+  if (/(?:статус|відстеж|отслеж|track|where is|де.{0,14}(?:моя|подив)|где.{0,14}(?:моя|посмотр)).{0,32}(?:заявк|замовлен|заказ|request|booking)|(?:заявк|request).{0,20}(?:статус|відстеж|отслеж|status)/iu.test(text)) return { text: line(
+    "Статус дивіться в особистому кабінеті, якщо маєте акаунт. Якщо подавали заявку без входу, зверніться до диспетчера: " + phone + ". Я не бачу вашої приватної заявки в чаті.",
+    "Статус смотрите в личном кабинете, если у вас есть аккаунт. Если подали заявку без входа, обратитесь к диспетчеру: " + phone + ". В чате я не вижу вашу заявку.",
+    "Check your account dashboard for the status. If you submitted as a guest, call the dispatcher at " + phone + ". I cannot see your private request in this chat."
+  ) };
+  if (/(?:телефон|зателефон|дзвон|позвон|звонить|номер|call|contact).{0,35}(?:диспетчер|dispatcher)|(?:диспетчер|dispatcher).{0,35}(?:телефон|номер|phone)/iu.test(text)) return { text: line(
+    "Телефон диспетчера: " + phone + ". На сайті також є кнопка «Подзвонити диспетчеру».",
+    "Телефон диспетчера: " + phone + ". Можно нажать кнопку звонка на сайте.",
+    "Call the dispatcher at " + phone + ". You can also use the call button on the site."
+  ) };
+  if (/(?:відгук|отклик|відповіс|respond|reply).{0,37}(?:оголош|объявл|заявк|listing|request)|комісі|комисси|commission/iu.test(text)) return { text: line(
+    "Увійдіть як власник і відкрийте потрібне оголошення на «Дошці оголошень», щоб відгукнутися своєю технікою. За інформацією сайту, платформа не бере комісію з угоди.",
+    "Войдите как владелец и откройте нужное объявление на доске, чтобы откликнуться своей техникой. По информации сайта, платформа не берёт комиссию со сделки.",
+    "Sign in as an equipment owner and open the request on the listing board to respond with your machine. The site states that the platform does not charge a transaction commission."
+  ) };
+  if (/(?:змінити|редагув|изменить|редактир|edit|update).{0,35}(?:оголош|объявл|listing)|(?:оголош|объявл|listing).{0,27}(?:змінити|редагув|edit)/iu.test(text)) return { text: line(
+    "Увійдіть у кабінет власника, знайдіть свою машину і натисніть «Редагувати». Я не змінюю оголошення з чату.",
+    "Войдите в кабинет владельца, найдите свою машину и нажмите «Редактировать». Из чата я объявления не меняю.",
+    "Sign in to the owner dashboard, find your machine and choose Edit. I cannot change listings from this chat."
+  ) };
+  if (/оплат|заплат|аванс|реквізит|реквизит|договір|договор|payment|pay (?:now|by|with)|contract|deposit/iu.test(text)) return { text: line(
+    "Я не приймаю оплату, не надаю реквізити й не укладаю договори. Вартість, оплату та документи узгоджує Володимир після заявки.",
+    "Я не принимаю оплату, не выдаю реквизиты и не заключаю договоры. Стоимость, оплату и документы согласует Владимир после заявки.",
+    "I cannot accept payments, share payment instructions or sign contracts. Confirm price, payment and paperwork with Vladimir after submitting a request."
+  ) };
+  return null;
 }

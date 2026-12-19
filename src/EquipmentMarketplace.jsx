@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { supabase } from "./supabaseClient";
 import { PageShell, Plate, Label, badgeStyle, miniBtn, ErrorText, Field, primaryBtn, smallBtn, selectStyle, inputStyle, Modal, RoleTag, lgGlass } from "./ui.jsx";
 import { asksPrice, ownerQuote, safeReply, pitVolume, answerFromKnowledge, FALLBACK_ANSWER, JOB_PILLS, HELPER_PILLS } from "../shared/workKnowledge.js";
-import { replyLanguage, dispatcherRegion, materialDetails, jobAdvice, requestsAvailability, availabilityText } from "../shared/dispatcher.js";
+import { replyLanguage, dispatcherRegion, materialDetails, jobAdvice, requestsAvailability, availabilityText, supportReply } from "../shared/dispatcher.js";
 import { ClientCabinet, OwnerCabinet, NotificationsPanel, BookingForm, AvailabilityCalendar } from "./cabinets.jsx";
 import { WantedBoard, RespondForm } from "./wanted.jsx";
 import { ListingReviews } from "./reviews.jsx";
@@ -5550,6 +5550,18 @@ function AiAssistant({ onRegisterEquipment, lang, user, onPrefillRequest, onView
       );
       const availabilityNote = availability ? " " + availabilityText[language] : "";
       const availableOptions = ["Створити заявку", "Інша задача"];
+      const support = supportReply(text, language, "+380 98 131 97 25");
+      if (support) {
+        emit(support.text + (!support.urgent && availability ? availabilityNote : ""),
+          support.forRequest ? { intent: "request", options: availableOptions } : { options: ["Інша задача"] });
+        return;
+      }
+      if (/(?:додай|добав|add).{0,24}(?:самоскид|самосвал|dump truck).{0,30}(?:заявк|request)/iu.test(text) && ctx.text && !ctx.material) {
+        const types = [...new Set([...ctx.types, "Самоскид"])];
+        setCtx({ ...ctx, types, text: ctx.text + ". " + text });
+        emit(localized("Додав самоскид до чернетки заявки.", "Добавил самосвал в черновик заявки.", "A dump truck has been added to the draft request."), { intent: "request" });
+        return;
+      }
       if (intent === "owner") {
         setCtx({ types: [], region: null, jobTitle: "", text: "" });
         emit(localized(
