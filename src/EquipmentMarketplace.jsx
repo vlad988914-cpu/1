@@ -6,6 +6,7 @@ import { supabase } from "./supabaseClient";
 import { PageShell, Plate, Label, badgeStyle, miniBtn, ErrorText, Field, primaryBtn, smallBtn, selectStyle, inputStyle, Modal, RoleTag, lgGlass } from "./ui.jsx";
 import { asksPrice, ownerQuote, safeReply, pitVolume, answerFromKnowledge, FALLBACK_ANSWER, JOB_PILLS, HELPER_PILLS } from "../shared/workKnowledge.js";
 import { quotePrefill, heroRoute, draftNote, sameExcavation, excavationVolumeInput } from "../shared/client-entry.js";
+import { watchChatViewport } from "../shared/chat-viewport.js";
 import { technicalFaq } from "../shared/dispatcher-faq.js";
 import { replyLanguage, dispatcherRegion, materialDetails, readyAdvice, conversationKind, briefQuestion, normalizeJobWords, requestsAvailability, availabilityText, supportReply } from "../shared/dispatcher.js";
 import { ClientCabinet, OwnerCabinet, NotificationsPanel, BookingForm, AvailabilityCalendar } from "./cabinets.jsx";
@@ -3188,7 +3189,6 @@ export default function EquipmentMarketplace() {
         @media (max-width: 680px) {
           .sticky-cta { display: flex; }
           .ai-fab { bottom: 108px; }
-          .ai-panel { bottom: 168px; max-height: calc(100vh - 200px); max-height: calc(100dvh - 200px); }
           body { padding-bottom: 0; }
         }
         .skeleton {
@@ -5414,6 +5414,33 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
   const [showAllJobs, setShowAllJobs] = useState(false);
   const [listening, setListening] = useState(false);
   const [voiceOn, setVoiceOn] = useState(false);
+  const panelRef = useRef(null);
+  const launcherRef = useRef(null);
+  const openerRef = useRef(null);
+  useEffect(() => {
+    if (!open || typeof window === "undefined") return;
+    const panel = panelRef.current;
+    if (!panel) return;
+    openerRef.current = document.activeElement;
+    return watchChatViewport(window.visualViewport, (values) => {
+      for (const name of ["--chat-visible-top", "--chat-visible-height"]) {
+        if (values[name]) panel.style.setProperty(name, values[name]);
+        else panel.style.removeProperty(name);
+      }
+    }, {
+      request: (callback) => window.requestAnimationFrame(callback),
+      cancel: (id) => window.cancelAnimationFrame(id),
+    });
+  }, [open]);
+  const closeChat = () => {
+    setOpen(false);
+    window.requestAnimationFrame(() => {
+      const trigger = openerRef.current;
+      if (trigger?.isConnected && trigger !== document.body && !panelRef.current?.contains(trigger)) trigger.focus();
+      else launcherRef.current?.focus();
+    });
+  };
+  const closeChatLabel = lang === "ru" ? "Закрыть чат" : lang === "en" ? "Close chat" : "Закрити чат";
   const listRef = useRef(null);
   const recognitionRef = useRef(null);
   const speechSupported = typeof window !== "undefined" && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
@@ -5726,7 +5753,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
 
   return (
     <>
-      <button className="ai-fab visitor-ai-fab" onClick={() => setOpen((o) => !o)} aria-label="AI-помічник" aria-expanded={open}>
+      <button type="button" ref={launcherRef} className="ai-fab visitor-ai-fab" onClick={() => (open ? closeChat() : setOpen(true))} aria-label="AI-помічник" aria-expanded={open} aria-controls="site-assistant-panel">
         {!open && <span>{lang === "ru" ? "Помощник" : lang === "en" ? "Assistant" : "Помічник"}</span>}
         {open ? (
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -5740,10 +5767,15 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
       </button>
 
       {open && (
-        <div className="ai-panel">
+        <div id="site-assistant-panel" ref={panelRef} className="ai-panel" role="region" aria-labelledby="assistant-heading"
+          onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); closeChat(); } }}>
           <div className="ai-panel-header">
-            <span style={{ letterSpacing: "0.04em" }}>ТЕХМАЙДАНЧИК AI</span>
-            <button
+            <span id="assistant-heading" className="ai-panel-title">ТехМайданчик AI</span>
+            <div className="ai-panel-actions">
+              <a href="tel:+380981319725" className="ai-panel-call" aria-label={t("mk_call")} onClick={trackCall}>
+                {lang === "ru" ? "Позвонить" : lang === "en" ? "Call" : "Подзвонити"}
+              </a>
+            <button type="button"
               className={`ai-voice-toggle${voiceOn ? " on" : ""}`}
               onClick={() => {
                 if (voiceOn) window.speechSynthesis?.cancel();
@@ -5754,6 +5786,8 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
             >
               {voiceOn ? "🔊" : "🔇"}
             </button>
+              <button type="button" className="ai-panel-close" aria-label={closeChatLabel} title={closeChatLabel} onClick={closeChat}>×</button>
+            </div>
           </div>
 
           <div className="ai-panel-body" ref={listRef}>
@@ -5898,7 +5932,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
             })()}
           </div>
 
-          <div style={{ display: "flex", gap: 6, padding: "6px 10px", flexShrink: 0 }}>
+          <div className="ai-panel-cta" style={{ display: "flex", gap: 6, padding: "6px 10px", flexShrink: 0 }}>
             {["owner", "request"].map(action => {
               const active = messages[messages.length - 1]?.intent === action;
               return (
