@@ -33,7 +33,7 @@
 // Offer a direct route to the dispatcher alongside the existing landing page CTA.
 (() => {
   const heading = document.querySelector("main h1");
-  if (!heading || !document.querySelector('a[href^="/?request=1"]')) return;
+  if (!heading || !Array.from(document.links).some(link => link.origin === location.origin && link.pathname === "/" && new URLSearchParams(link.search).get("request") === "1")) return;
   const url = new URL("/", location.origin);
   url.searchParams.set("assistant", location.pathname.startsWith("/budmaterialy/") ? "materials" : "work");
   for (const [key,value] of new URLSearchParams(location.search)) {
