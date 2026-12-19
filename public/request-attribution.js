@@ -29,3 +29,20 @@
     link.href = destination.href;
   }
 })();
+
+// Offer a direct route to the dispatcher alongside the existing landing page CTA.
+(() => {
+  const heading = document.querySelector("main h1");
+  if (!heading || !document.querySelector('a[href^="/?request=1"]')) return;
+  const url = new URL("/", location.origin);
+  url.searchParams.set("assistant", location.pathname.startsWith("/budmaterialy/") ? "materials" : "work");
+  for (const [key,value] of new URLSearchParams(location.search)) {
+    if (/^(gclid|gbraid|wbraid|utm_source|utm_medium|utm_campaign|utm_content|utm_term|utm_id)$/.test(key)) url.searchParams.set(key,value);
+  }
+  const link = document.createElement("a");
+  link.href = url.href;
+  link.className = "btn o";
+  link.style.cssText = "white-space:normal;max-width:100%;margin:0 0 12px;box-sizing:border-box";
+  link.textContent = url.searchParams.get("assistant") === "materials" ? "Підібрати матеріали з AI" : "Підібрати техніку з AI";
+  heading.after(link);
+})();

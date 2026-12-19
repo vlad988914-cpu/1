@@ -1,7 +1,7 @@
 // Vercel serverless function: безпечний проксі до Anthropic API.
 // Ключ зберігається ТІЛЬКИ на сервері (змінна середовища ANTHROPIC_API_KEY), у браузер не потрапляє.
 
-import { kbPromptText } from "../shared/workKnowledge.js";
+import { kbPromptText, asksPrice, ownerQuote, safeReply } from "../shared/workKnowledge.js";
 
 const TYPES = ["Екскаватор", "Навантажувач", "Самоскид", "Гідромолот", "Кран", "Бульдозер", "Каток"];
 const REGIONS = [
@@ -20,7 +20,7 @@ const BASE_PROMPT = `Ти — помічник сайту ТехМайданчи
 ПРАВИЛА:
 - Для задачі: поясни, яка техніка потрібна і ЧОМУ; запропонуй 2–3 варіанти виконання з простим поясненням різниці («міні-екскаватор — для вузького двору, мінус — малий ківш»); коротко опиши, як це проходить; назви 2–3 типові помилки. Якщо даних бракує — постав одне уточнююче питання.
 - Для питання про різницю: чесно поясни різницю простими словами й скажи, що обрати в якій ситуації.
-- Спирайся на ДОВІДКУ нижче. Не вигадуй цін, наявності й характеристик конкретних машин. Ціни — лише орієнтовні діапазони з довідки.
+- Спирайся на ДОВІДКУ нижче. Не вигадуй цін, наявності й характеристик конкретних машин. Не називай, не розраховуй та не оцінюй суми, ставки, знижки або бюджети, навіть на прохання клієнта. Усі розрахунки вартості робить тільки Володимир.
 - Техніка з каталогу — тільки зі списку [${TYPES.join(", ")}]. Якщо потрібна спецтехніка поза каталогом (ямобур, автобетонозмішувач, асфальтоукладальник, грейдер) — прямо скажи про це й порадь вказати в заявці.
 - Для земляних робіт обов'язково нагадай про перевірку підземних комунікацій.
 - Відповідай мовою клієнта (українська, російська або англійська).
@@ -30,7 +30,7 @@ const BASE_PROMPT = `Ти — помічник сайту ТехМайданчи
   "type": головний тип техніки зі списку або null,
   "types": [усі потрібні типи техніки з каталогу] або null,
   "region": один зі списку [${REGIONS.join(", ")}] або null,
-  "budget": число (гривні) або null,
+  "budget": null,
   "comment": "1 речення українською — суть задачі для заявки",
   "reply": "2–3 речення — головна відповідь",
   "sections": [
@@ -76,6 +76,9 @@ export default async function handler(req, res) {
     .slice(-3)
     .map((m) => m.content)
     .join(" ");
+  const last = messages.filter(m => m.role === "user").at(-1).content;
+  const respond = value => res.status(200).json({content: [{type: "text", text: JSON.stringify(value)}]});
+  if (asksPrice(last)) return respond(ownerQuote(last));
   const system = `${BASE_PROMPT}\n\n${kbPromptText(recentUserText)}`;
 
   try {
@@ -99,7 +102,9 @@ export default async function handler(req, res) {
       console.error("Anthropic error:", upstream.status, data?.error?.message);
       return res.status(502).json({ error: "Upstream error", detail: data?.error?.message || null });
     }
-    return res.status(200).json({ content: data.content });
+    const raw = data.content.map(block => block.text || "").join("");
+    const result = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
+    return respond(safeReply(result, last));
   } catch (err) {
     console.error("Anthropic unreachable:", err?.message);
     return res.status(502).json({ error: "Upstream unreachable" });

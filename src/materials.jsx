@@ -169,10 +169,10 @@ export function MaterialsRequestForm({ onSubmit, user, initial, lang, cities }) 
     material: first?.id || "",
     cond: first?.cond.includes(initial.condition) ? initial.condition : first?.cond[0] || "",
     qty: "",
-    region: "Миколаїв",
+    region: cities.includes(initial?.region) ? initial.region : "Миколаїв",
     address: "",
     phone: user?.phone || "",
-    details: "",
+    details: initial?.fromAI ? (initial.comment || "").slice(0,200) : "",
     hp: "",
   });
   const [error, setError] = useState("");
@@ -262,7 +262,7 @@ export function MaterialsRequestForm({ onSubmit, user, initial, lang, cities }) 
       {form.region === "Інше" && <Field label="Населений пункт і район">
         <input required maxLength={140} value={form.address} onChange={set("address")} placeholder="Місто або село" style={inputStyle} />
       </Field>}
-      <details>
+      <details open={initial?.fromAI || undefined}>
         <summary style={{ cursor: "pointer", padding: "10px 0" }}>Кількість, адреса та деталі (необов’язково)</summary>
         <div style={{ display: "grid", gap: 12 }}>
           <Field label="Кількість">
@@ -281,7 +281,7 @@ export function MaterialsRequestForm({ onSubmit, user, initial, lang, cities }) 
       <button className="btn-premium-hover" type="submit" disabled={submitting} style={primaryBtn}>
         {submitting ? "Надсилаємо…" : "Надіслати заявку"}
       </button>
-      <div style={{ fontSize: 13, color: "#FFE6D0" }}>Диспетчер уточнить наявність, ціну та доставку.</div>
+      <div style={{ fontSize: 13, color: "#FFE6D0" }}>Вартість матеріалів і доставки розраховує особисто Володимир.</div>
     </form>
   );
 }
