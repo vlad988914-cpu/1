@@ -3,7 +3,7 @@ import { cleanTask } from "./request-brief.js";
 import { asksPrice, pitVolume } from "./workKnowledge.js";
 import { sameExcavation, excavationDimensions, excavationVolumeInput } from "./client-entry.js";
 
-const machines = [
+export const machines = [
   ["Міні-екскаватор", /(?:міні|мини|mini)[ -]?(?:[еэ]кскаватор|excavator)/iu],
   ["Екскаватор", /[еэ]кскаватор|excavator/iu],
   ["Кран", /(?:^|\s)(?:авто)?кран(?!\p{L})|\bcrane\b/iu],
