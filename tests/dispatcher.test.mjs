@@ -58,3 +58,34 @@ test("pit numbers and commercial commitments remain separate", () => {
   assert.equal(requestsAvailability("Can you guarantee availability tomorrow?"),true);
   assert.match(availabilityText.en,/not confirmed/);
 });
+
+import { supportReply } from "../shared/dispatcher.js";
+test("free text selects snow clearing, compaction, comparison, pump or manipulator", () => {
+  for (const [q, lang, match] of [
+    ["What equipment do I need to clear snow?", "en", /loader/],
+    ["Прибрати сніг і вивезти його", "uk", /відвалом/],
+    ["Для засипки траншеї й ущільнення що потрібно?", "uk", /віброплиту/],
+    ["Чем отличается самосвал от экскаватора?", "ru", /копает и загружает/],
+    ["Як залити 6 м³ бетону, якщо міксер не під’їде?", "uk", /бетононасос/],
+    ["Візьму маніпулятор для доставки 6 дорожніх плит", "uk", /вагу однієї плити/]
+  ]) assert.match(jobAdvice(q,lang).reply,match,q);
+  assert.equal(materialDetails("Візьму маніпулятор для доставки 6 дорожніх плит"), null);
+});
+test("material quantity preserves translated and multiword names", () => {
+  for (const [q, qty] of [
+    ["6 нових дорожніх плит", "6"], ["20 used foundation blocks", "20"],
+    ["10 б/у блоков ФБС", "10"], ["10 т гравію", "10 т"]
+  ]) assert.equal(materialDetails(q,true).quantity,qty,q);
+  assert.equal(replyLanguage("Нужно 2,5 т песка в Николаеве"), "ru");
+  assert.equal(requestsAvailability("Є кран на завтра?"),true);
+  assert.equal(requestsAvailability("Is the crane booked for tomorrow?"),true);
+});
+test("stop-work, guest route and business FAQ take precedence", () => {
+  assert.match(supportReply("Знайшли невідому трубу десь у траншеї. Чи продовжувати копати?", "uk", "123").text, /^Зупиніть роботи/);
+  assert.equal(supportReply("Can I rent a mini excavator without registering?", "en", "123").forRequest,true);
+  assert.match(supportReply("Де подивитись статус моєї заявки?", "uk", "123").text,/кабінеті/);
+  assert.match(supportReply("Куди телефонувати диспетчеру?", "uk", "123").text,/123/);
+  assert.match(supportReply("Як відгукнутися на оголошення клієнта?", "uk", "123").text,/Дошці оголошень/);
+  assert.match(supportReply("Як змінити оголошення власника?", "uk", "123").text,/Редагувати/);
+  assert.match(supportReply("Чи можна оплатити зараз картою і отримати договір?", "uk", "123").text,/не приймаю оплату/);
+});
