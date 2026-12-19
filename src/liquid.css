@@ -488,3 +488,21 @@ select option:checked, select option:hover {
   #site-assistant-panel .ai-panel-input input { font-size: 16px; }
   .visitor-ai-fab[aria-expanded="true"] { display: none; }
 }
+
+#site-assistant-panel .ai-voice-status {
+  flex: none;
+  margin: 0;
+  padding: 5px 10px;
+  color: #fff5e5;
+  background: #692407;
+  border-top: 1px solid #ffcea2;
+  font-size: 13px;
+  line-height: 1.25;
+  max-height: 3.1em;
+  overflow-y: auto;
+}
+#site-assistant-panel .ai-panel-input .ai-mic-btn.active {
+  background: #722100;
+  color: #fff2df;
+  border-inline-end: 1px solid #f2ae7c;
+}
