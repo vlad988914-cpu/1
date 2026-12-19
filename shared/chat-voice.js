@@ -20,26 +20,26 @@ export function recognitionStatus(error) {
 export function startChatDictation(browser, language, onStatus, onText, onPreview) {
   const Recognizer = browser?.SpeechRecognition || browser?.webkitSpeechRecognition;
   if (!Recognizer) { onStatus("mic-unsupported"); return null; }
-  let active = true, timer, engine, preview = "";
+  let active = true, timer, engine, preview = "", final = false, stopping = false;
   const showPreview = (text) => {
     if (text === preview) return;
     preview = text;
     onPreview?.(text);
   };
-  const finish = (status) => {
+  const finish = (status, abort = false) => {
     if (!active) return;
     active = false;
     browser.clearTimeout(timer);
     if (engine) {
       engine.onstart = engine.onresult = engine.onerror = engine.onend = null;
-      try { engine.abort(); } catch {}
+      if (abort) try { engine.abort(); } catch {}
     }
     showPreview("");
     if (status) onStatus(status);
   };
   const wait = (delay) => {
     browser.clearTimeout(timer);
-    timer = browser.setTimeout(() => finish("mic-timeout"), delay);
+    timer = browser.setTimeout(() => finish(final ? "mic-ready" : "mic-timeout", true), delay);
   };
   try {
     engine = new Recognizer();
@@ -47,9 +47,9 @@ export function startChatDictation(browser, language, onStatus, onText, onPrevie
     engine.continuous = false;
     engine.interimResults = true;
     engine.maxAlternatives = 1;
-    engine.onstart = () => { if (active) { onStatus("mic-listening"); wait(25000); } };
+    engine.onstart = () => { if (active && !stopping) { onStatus("mic-listening"); wait(25000); } };
     engine.onresult = (event) => {
-      if (!active) return;
+      if (!active || final) return;
       const results = Array.from(event.results || []);
       const transcript = (entries) => entries
         .map(r => r[0]?.transcript?.trim()).filter(Boolean).join(" ");
@@ -59,25 +59,34 @@ export function startChatDictation(browser, language, onStatus, onText, onPrevie
         showPreview(transcript(results.filter(r => r.isFinal === false)));
         return;
       }
+      // Release the audio session normally before inviting another tap.
+      final = true;
+      showPreview("");
       onText(text);
-      finish("mic-ready");
+      onStatus("mic-processing");
+      wait(1200);
+      if (!stopping) {
+        stopping = true;
+        try { engine.stop(); } catch { /* Already ending. Keep the watchdog. */ }
+      }
     };
-    engine.onerror = (event) => finish(recognitionStatus(event.error));
-    engine.onend = () => finish("mic-silence");
+    engine.onerror = (event) => finish(final ? "mic-ready" : recognitionStatus(event.error));
+    engine.onend = () => finish(final ? "mic-ready" : "mic-silence");
     onStatus("mic-starting");
-    wait(18000);
+    wait(8000);
     engine.start(); // Directly from the user's click; do not await permission first.
   } catch (err) {
     finish(recognitionStatus(err?.name));
   }
   return {
     stop: () => {
-      if (!active) return;
+      if (!active || stopping) return;
+      stopping = true;
       onStatus("mic-processing");
       wait(6500);
-      try { engine.stop(); } catch { finish("mic-stopped"); }
+      try { engine.stop(); } catch { finish("mic-stopped", true); }
     },
-    cancel: () => finish(null),
+    cancel: () => finish(null, !final),
     isActive: () => active,
   };
 }

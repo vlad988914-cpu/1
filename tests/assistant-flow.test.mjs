@@ -53,7 +53,7 @@ test("turn taking, interruption, stale callbacks and stop on a WebKit-style devi
   const first=f.mic();
   first.onresult(result("Кран",false));
   assert.equal(f.sent.length,0);
-  first.onresult(result("Кран в Одесі",true));
+  first.onresult(result("Кран в Одесі",true)); first.onend();
   assert.deepEqual(f.sent,["Кран в Одесі"]);
   f.dialog.answer("Яка вага?","uk");
   const late=f.speaker().onend;
@@ -62,7 +62,7 @@ test("turn taking, interruption, stale callbacks and stop on a WebKit-style devi
   const second=f.mic();
   late();
   assert.equal(f.mic(),second);
-  second.onresult(result("П’ять тонн",true));
+  second.onresult(result("П’ять тонн",true)); second.onend();
   f.dialog.answer("Зрозуміло","uk");
   f.speaker().onend();
   const third=f.mic();

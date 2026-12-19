@@ -5471,6 +5471,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
   const toggleListening = () => {
     if (dialogRef.current?.active()) return dialogRef.current.interrupt();
     if (micSession.current?.isActive()) {
+      if (voiceStatus === "mic-processing") return;
       if (voiceStatus === "mic-listening") micSession.current.stop();
       else {
         micSession.current.cancel();
@@ -5486,7 +5487,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
   };
 
   const speak = (text, language = dialogLanguage) => {
-    if (!voiceEnabled.current || !panelRef.current || !text) return;
+    if (micSession.current?.isActive() || !voiceEnabled.current || !panelRef.current || !text) return;
     voiceSession.current?.cancel();
     voiceSession.current = startChatSpeech(window, text, language, (status) => {
       setVoiceStatus(status);
@@ -5777,7 +5778,12 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
   useEffect(() => {
     if (!open) return;
     const onHidden = (event) => {
-      if ((event.type === "pagehide" || document.hidden) && dialogRef.current?.active()) dialogRef.current.stop();
+      if (event.type !== "pagehide" && !document.hidden) return;
+      if (dialogRef.current?.active()) dialogRef.current.stop();
+      if (micSession.current?.isActive()) {
+        micSession.current.cancel();
+        setVoiceStatus("mic-stopped");
+      }
     };
     document.addEventListener("visibilitychange", onHidden);
     window.addEventListener("pagehide", onHidden);
@@ -6016,7 +6022,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
             <button type="button"
               onClick={toggleListening}
               className={listening ? "ai-mic-btn active" : "ai-mic-btn"}
-              disabled={loading}
+              disabled={(handsFree && loading) || voiceStatus === "mic-processing"}
               aria-label={handsFree && !listening ? (lang === "ru" ? "Перебить и говорить" : lang === "en" ? "Interrupt and speak" : "Перервати й говорити") : lang === "ru" ? (listening ? "Остановить диктовку" : "Голосовой ввод") : lang === "en" ? (listening ? "Stop dictation" : "Voice input") : (listening ? "Зупинити запис" : "Голосове введення")}
               aria-pressed={listening}
             >
@@ -6027,7 +6033,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
               value={input}
               onChange={(e) => { if (handsFree) dialogRef.current.stop(); setInput(e.target.value); }}
               onKeyDown={(e) => e.key === "Enter" && send()}
-              placeholder={listening ? "..." : t("ai_placeholder")}
+              placeholder={listening ? voiceStatusText(voiceStatus, dialogLanguage) : t("ai_placeholder")}
             />
             <button onClick={send} disabled={loading} aria-label="Надіслати">
               →
