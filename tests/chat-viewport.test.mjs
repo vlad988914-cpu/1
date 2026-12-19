@@ -48,3 +48,17 @@ test("the panel provides a real phone link and an accessible close control",()=>
   assert.match(css,/\.visitor-ai-fab\[aria-expanded="true"\] \{ display: none; \}/);
   assert.match(css,/min-width: 44px; min-height: 44px/);
 });
+
+test("visitor assistant launcher stays round, labeled and independent from the quote button", () => {
+  const jsx = readFileSync(new URL("../src/EquipmentMarketplace.jsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/liquid.css", import.meta.url), "utf8");
+  const launcher = jsx.match(/<button type="button" ref=\{launcherRef\} className="ai-fab visitor-ai-fab"[^]*?<\/button>/)?.[0];
+  assert.ok(launcher);
+  assert.match(launcher, /aria-label=\{open \? closeChatLabel :/);
+  assert.match(launcher, /aria-expanded=\{open\} aria-controls="site-assistant-panel"/);
+  assert.match(launcher, /onClick=\{\(\) => \(open \? closeChat\(\) : setOpen\(true\)\)\}/);
+  assert.match(launcher, /<circle cx="8"[^]*?<circle cx="16"/);
+  assert.doesNotMatch(launcher, /<span/);
+  assert.match(css, /\.ai-fab\.visitor-ai-fab \{[^}]*width: 48px;[^}]*height: 48px;[^}]*border-radius: 50%;/);
+  assert.match(css, /bottom: calc\(108px \+ env\(safe-area-inset-bottom, 0px\)\)/);
+});

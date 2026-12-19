@@ -5812,15 +5812,19 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
 
   return (
     <>
-      <button type="button" ref={launcherRef} className="ai-fab visitor-ai-fab" onClick={() => (open ? closeChat() : setOpen(true))} aria-label="AI-помічник" aria-expanded={open} aria-controls="site-assistant-panel">
-        {!open && <span>{lang === "ru" ? "Помощник" : lang === "en" ? "Assistant" : "Помічник"}</span>}
+      <button type="button" ref={launcherRef} className="ai-fab visitor-ai-fab"
+        onClick={() => (open ? closeChat() : setOpen(true))}
+        aria-label={open ? closeChatLabel : (lang === "ru" ? "Открыть помощника" : lang === "en" ? "Open assistant" : "Відкрити помічника")}
+        aria-expanded={open} aria-controls="site-assistant-panel">
         {open ? (
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
-            <path d="M4 4l12 12M16 4L4 16" />
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="m7 7 10 10M17 7 7 17" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
           </svg>
         ) : (
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
-            <path d="M3 5h14M3 10h14M3 15h9" />
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <circle cx="8" cy="9" r="1.45" fill="currentColor" />
+            <circle cx="16" cy="9" r="1.45" fill="currentColor" />
+            <path d="M7.7 14.1c1.05 1.63 2.53 2.45 4.3 2.45s3.25-.82 4.3-2.45" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" />
           </svg>
         )}
       </button>
