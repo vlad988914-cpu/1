@@ -90,3 +90,58 @@ test("computed pit volume can be used in a haulage question",()=>{
   assert.match(r.reply,/плотность/);
   assert.match(orderTurn("1,6 т/м³",r.ctx,"ru").reply,/: 10/);
 });
+
+test("Russian pronoun is not a negative instruction",()=>{
+  for (const [request,type] of [["Мне нужен экскаватор","Екскаватор"],["Мне нужна автовышка","Автовишка"],["Мне нужен каток","Каток"]]) {
+    assert.equal(chat()(request).ctx.types[0],type);
+  }
+  assert.equal(orderTurn("Мне не нужен кран",{},"ru"),null);
+});
+
+test("revising capacity preserves payload, haul distance, location and date",()=>{
+  const ask=chat();
+  const r=ask("Нужен самосвал","В Николаеве","Завтра","Вывезти грунт","Объём 101 м³","Везти 12 км","Сколько рейсов по 20 т?","Плотность 1,5 т/м³");
+  assert.match(r.reply,/20 т.*: 8/);
+  assert.match(ask("А если по 15 т?").reply,/15 т.*: 11/);
+  const after=ask("Какая цена?");
+  assert.match(after.reply,/Владимир.*15 т.*: 11/);
+  assert.equal(after.ctx.region,"Миколаїв");
+  assert.match(after.ctx.text,/завтра.*12 км.*101 м³/iu);
+});
+
+for (const [type,job] of [["Каток","Ущільнення ґрунту"],["Бульдозер","Вирівняти ділянку"],["Грейдер","Профілювати дорогу"],["Гідромолот","Демонтаж фундаменту"],["Навантажувач","Пісок"]]) {
+  test(type+" keeps the rental when the job is clarified",()=>{
+    const ask=chat("uk");
+    const {ctx}=ask("Потрібен "+type,"У Миколаєві","Завтра","на 8 годин",job);
+    assert.equal(ctx.types[0],type);
+    assert.equal(ctx.region,"Миколаїв");
+    assert.match(ctx.text,/завтра.*8 годин/iu);
+    assert.ok(!ctx.material);
+    if(type==="Гідромолот") assert.match(ask("Бетон").ctx.text,/Гідромолот.*Бетон.*фундамент/);
+  });
+}
+
+test("technical questions preserve the rental and explicit purchases open a new draft",()=>{
+  const ask=chat("uk");
+  const {ctx}=ask("Потрібен каток у Миколаєві на завтра");
+  const r=ask("Мене цікавить ущільнення щебеню. Що треба уточнити?");
+  assert.match(r.reply,/катка.*шару/);
+  assert.deepEqual(r.ctx,ctx);
+  assert.equal(ask("Хочу купити щебінь 20 т").ctx.material,"gravel");
+});
+test("day and height corrections are visible and never confirm bookings",()=>{
+  const ask=chat("uk");
+  const r=ask("Потрібна автовишка","У Миколаєві","Висота 18 м","завтра","на 3 години","А якщо висота 22 м?");
+  assert.match(r.reply,/22 м/);
+  assert.doesNotMatch(r.ctx.text,/18 м/);
+  assert.match(ask("Можно на послезавтра?").reply,/послезавтра.*не подтверждены/);
+});
+test("operator contact and quote factors leave the draft unchanged",()=>{
+  const ask=chat("uk");
+  const {ctx}=ask("Потрібен грейдер","В Одесі","Завтра");
+  for (const q of ["Як оформити оренду?","Як зв’язатися з диспетчером?","Що входить у ціну?","Чи можна перенести дату?"]) {
+    const result=ask(q);
+    assert.deepEqual(result.ctx,ctx);
+    assert.ok(result.reply.length>25);
+  }
+});
