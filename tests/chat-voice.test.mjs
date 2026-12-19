@@ -23,7 +23,7 @@ function fixture() {
     mic:()=>mic, voice:()=>voice, cancelCalls:()=>cancelCalls,
     tick:()=>{const [id, {fn}] = [...timers][0];timers.delete(id);fn();} };
 }
-test("WebKit microphone visibly starts, transcribes into a draft and aborts after a final result",()=>{
+test("WebKit microphone visibly starts, transcribes into a draft and releases normally after a final result",()=>{
   const f=fixture(), s=startChatDictation(f.browser,"uk",f.status,f.update);
   assert.equal(f.mic().lang,"uk-UA");
   assert.equal(f.mic().started,true);
@@ -31,10 +31,12 @@ test("WebKit microphone visibly starts, transcribes into a draft and aborts afte
   f.mic().onresult({results:[{isFinal:false,0:{transcript:"тимчасовий"}}]});
   assert.deepEqual(f.drafts,[]);
   f.mic().onresult({results:[{isFinal:true,0:{transcript:"  Потрібен самоскид  "}}]});
-  assert.deepEqual(f.states,["mic-starting","mic-listening","mic-ready"]);
+  f.mic().onend();
+  assert.deepEqual(f.states,["mic-starting","mic-listening","mic-processing","mic-ready"]);
   assert.deepEqual(f.drafts,["Потрібен самоскид"]);
   assert.equal(s.isActive(),false);
-  assert.equal(f.mic().aborted,true);
+  assert.equal(f.mic().stopped,true);
+  assert.ok(!f.mic().aborted);
   assert.equal(f.timers.size,0);
 });
 test("a tap on Stop keeps waiting for a final transcript; closing cancels without changing draft",()=>{
@@ -44,6 +46,7 @@ test("a tap on Stop keeps waiting for a final transcript; closing cancels withou
   assert.equal(f.states.at(-1),"mic-processing");
   f.mic().onresult({results:[{0:{transcript:"Нужен экскаватор"}}]});
   assert.deepEqual(f.drafts,["Нужен экскаватор"]);
+  f.mic().onend();
   assert.equal(f.states.at(-1),"mic-ready");
   const after=startChatDictation(f.browser,"en",f.status,f.update);
   const late=f.mic().onresult;after.cancel();
@@ -109,6 +112,7 @@ test("interim words appear before the final text and are replaced, never appende
   recognition.onresult({resultIndex:0, results:[result("Нужен мини-экскаватор.", true)]});
   assert.deepEqual(f.drafts, ["Нужен мини-экскаватор."]);
   assert.equal(preview.at(-1), "");
+  recognition.onend();
   assert.equal(f.states.at(-1), "mic-ready");
 });
 
@@ -131,4 +135,31 @@ test("withdrawn, cancelled, and unconfirmed hypotheses never change the editable
   }
   const source = readFileSync(new URL("../src/EquipmentMarketplace.jsx",import.meta.url),"utf8");
   assert.match(source, /listening && dictationPreview && <p className="ai-dictation-preview"/);
+});
+
+test("three independent WebKit messages with send, late callbacks and missing end",()=>{
+  const f=fixture(), sent=[];
+  let stale;
+  for(const phrase of ["Нужен кран","В Николаеве","На завтра"]){
+    const session=startChatDictation(f.browser,"ru",f.status,f.update);
+    const mic=f.mic();
+    mic.onstart();
+    stale?.();
+    assert.equal(f.states.at(-1),"mic-listening");
+    const result=mic.onresult, end=mic.onend;
+    stale=()=>{result({results:[{0:{transcript:"old"}}]});end()};
+    result({results:[{0:{transcript:phrase},isFinal:true}]});
+    result({results:[{0:{transcript:phrase},isFinal:true}]});
+    if(sent.length===1) f.tick(); else end();
+    assert.equal(f.states.at(-1),"mic-ready");
+    session.cancel();
+    assert.deepEqual(f.drafts,[phrase]);
+    sent.push(f.drafts.pop());
+  }
+  assert.equal(f.timers.size,0);
+});
+test("normal mic is usable while waiting for a reply and speech cannot interrupt it",()=>{
+  const s=readFileSync(new URL("../src/EquipmentMarketplace.jsx",import.meta.url),"utf8");
+  assert.ok(s.includes('disabled={(handsFree && loading) || voiceStatus === "mic-processing"}'));
+  assert.ok(s.includes('if (micSession.current?.isActive() || !voiceEnabled.current'));
 });

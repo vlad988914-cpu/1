@@ -20,26 +20,26 @@ export function recognitionStatus(error) {
 export function startChatDictation(browser, language, onStatus, onText, onPreview) {
   const Recognizer = browser?.SpeechRecognition || browser?.webkitSpeechRecognition;
   if (!Recognizer) { onStatus("mic-unsupported"); return null; }
-  let active = true, timer, engine, preview = "";
+  let active = true, timer, engine, preview = "", final = false, stopping = false;
   const showPreview = (text) => {
     if (text === preview) return;
     preview = text;
     onPreview?.(text);
   };
-  const finish = (status) => {
+  const finish = (status, abort = false) => {
     if (!active) return;
     active = false;
     browser.clearTimeout(timer);
     if (engine) {
       engine.onstart = engine.onresult = engine.onerror = engine.onend = null;
-      try { engine.abort(); } catch {}
+      if (abort) try { engine.abort(); } catch {}
     }
     showPreview("");
     if (status) onStatus(status);
   };
   const wait = (delay) => {
     browser.clearTimeout(timer);
-    timer = browser.setTimeout(() => finish("mic-timeout"), delay);
+    timer = browser.setTimeout(() => finish(final ? "mic-ready" : "mic-timeout", true), delay);
   };
   try {
     engine = new Recognizer();
@@ -47,9 +47,9 @@ export function startChatDictation(browser, language, onStatus, onText, onPrevie
     engine.continuous = false;
     engine.interimResults = true;
     engine.maxAlternatives = 1;
-    engine.onstart = () => { if (active) { onStatus("mic-listening"); wait(25000); } };
+    engine.onstart = () => { if (active && !stopping) { onStatus("mic-listening"); wait(25000); } };
     engine.onresult = (event) => {
-      if (!active) return;
+      if (!active || final) return;
       const results = Array.from(event.results || []);
       const transcript = (entries) => entries
         .map(r => r[0]?.transcript?.trim()).filter(Boolean).join(" ");
@@ -59,25 +59,34 @@ export function startChatDictation(browser, language, onStatus, onText, onPrevie
         showPreview(transcript(results.filter(r => r.isFinal === false)));
         return;
       }
+      // Release the audio session normally before inviting another tap.
+      final = true;
+      showPreview("");
       onText(text);
-      finish("mic-ready");
+      onStatus("mic-processing");
+      wait(1200);
+      if (!stopping) {
+        stopping = true;
+        try { engine.stop(); } catch { /* Already ending. Keep the watchdog. */ }
+      }
     };
-    engine.onerror = (event) => finish(recognitionStatus(event.error));
-    engine.onend = () => finish("mic-silence");
+    engine.onerror = (event) => finish(final ? "mic-ready" : recognitionStatus(event.error));
+    engine.onend = () => finish(final ? "mic-ready" : "mic-silence");
     onStatus("mic-starting");
-    wait(18000);
+    wait(8000);
     engine.start(); // Directly from the user's click; do not await permission first.
   } catch (err) {
     finish(recognitionStatus(err?.name));
   }
   return {
     stop: () => {
-      if (!active) return;
+      if (!active || stopping) return;
+      stopping = true;
       onStatus("mic-processing");
       wait(6500);
-      try { engine.stop(); } catch { finish("mic-stopped"); }
+      try { engine.stop(); } catch { finish("mic-stopped", true); }
     },
-    cancel: () => finish(null),
+    cancel: () => finish(null, !final),
     isActive: () => active,
   };
 }
@@ -145,3 +154,61 @@ const COPY = {
   "voice-error": ["Не вдалося озвучити. Відповідь доступна текстом.", "Не удалось озвучить. Ответ доступен текстом.", "Could not play the voice. The reply is available as text."],
 };
 export const voiceStatusText = (status, language) => COPY[status]?.[{uk:0,ru:1,en:2}[language] ?? 0] || "";
+
+
+// Optional hands-free turns. Only final recognition results reach chat.
+// Closing, cancellation, backgrounding and errors invalidate all late callbacks.
+export function createVoiceDialog(browser, callbacks) {
+  let running = false, generation = 0, session = null, phase = "idle";
+  function reset(next) {
+    generation++;
+    phase = next;
+    session?.cancel();
+    session = null;
+    callbacks.preview("");
+  }
+  function stop(status = "") {
+    running = false;
+    reset("idle");
+    callbacks.state(false);
+    callbacks.status(status);
+  }
+  function listen() {
+    if (!running || browser.document?.hidden) return stop();
+    reset("listening");
+    const id = generation;
+    let finalText = "";
+    const handle = startChatDictation(browser, callbacks.language(), status => {
+      if (id !== generation) return;
+      if (status === "mic-ready" && finalText.trim()) {
+        reset("waiting");
+        callbacks.status("");
+        callbacks.sendText(finalText);
+      } else if (["mic-starting", "mic-listening", "mic-processing"].includes(status)) {
+        callbacks.status(status);
+      } else stop(status);
+    }, text => { finalText = text; }, callbacks.preview);
+    if (id === generation) session = handle;
+  }
+  function answer(text, lang) {
+    if (!running || phase !== "waiting") return;
+    if (!text || browser.document?.hidden) return stop();
+    reset("speaking");
+    const id = generation;
+    const handle = startChatSpeech(browser, text, lang, status => {
+      if (id !== generation) return;
+      if (status === "voice-ready") listen();
+      else if (["voice-starting", "voice-playing"].includes(status)) callbacks.status(status);
+      else stop(status);
+    });
+    if (id === generation) session = handle;
+  }
+  return {
+    start() { running = true; callbacks.state(true); listen(); },
+    interrupt() {
+      if (phase === "speaking") listen();
+      else if (phase === "listening") session?.stop();
+    },
+    stop, answer, active: () => running,
+  };
+}

@@ -29,10 +29,33 @@ export function ownerQuote(text) {
   return { reply, budget: null, options: ["Створити заявку", "Інша задача"] };
 }
 
+// Applied on the server and again before rendering or reading an upstream answer.
+export function requiresDispatcher(value) {
+  const s = JSON.stringify(value ?? "").normalize("NFKC").toLowerCase()
+    .replace(/[\u200b-\u200f\ufeff*_\x60]/gu, "").replace(/\s+/g, " ");
+  return [
+    /брон(?:ю|ь|ир|юв|ює|юю|ьов)|заброн|зарезерв|підтверджую|подтверждаю|підтверджено|подтвержден[оаы]|гарант|заброниру|броню|закріпив|закрепил|підтвердив|подтвердил|замовлення прийнято|заказ принят|заявк[ау] (?:прийнято|отправлена|надіслано)|оплачен|оплачено|[пП]ринимаю оплату|приймаю оплату|зробимо (?:до|за|завтра)|сделаем (?:до|за|завтра)|підтверджен[аі]|подтверждён|термін виконання становить|точно (?:буде|будет|приед|приїд)|(?:виконаємо|выполним|доставим|приїдемо|приедем|будем на месте|будемо на місці)/u,
+    /свобод(?:ен|н[аыо])|вільн(?:ий|а|і|е)|доступ(?:ен|н[аіыя]|ний|ны)|в наличии|у наявності|є в наявності|(?:есть|маємо|є) (?:кран|екскаватор|экскаватор|самоскид|самосвал)/u,
+    /догов[оі]р|контракт|підписа|подписа|укладено|заключ[её]н|рекв[иі]зит|рахунок для|перекажіть|переведите|плат[еі]ж|завдаток|задаток|iban|(?:\d[ -]?){16}|остаточн.{0,20}(?:виснов|розрах)|окончательн.{0,20}(?:заключ|расч)|(?:безпечно|безопасно) (?:копати|копать|працювати|работать)|(?:не потріб|не нуж).{0,15}(?:інженер|инженер)/u,
+    /\b(?:booked|booking|reserved|confirmed|available|in stock|guarantee\w*|contract|signed|payment|deposit|discount|wire transfer|safe to dig|guaranteed delivery|order accepted|request submitted|engineer not required|final engineering|will (?:arrive|deliver|finish|complete))\b/u,
+  ].some(pattern => pattern.test(s));
+}
+
+export function dispatcherReview(text) {
+  const reply = !/[а-яіїє]/i.test(text)
+    ? "A dispatcher will check dates and equipment. Vladimir handles the quote. A specialist must check the technical details."
+    : /[ыэёъ]|нуж|экскаватор|совет|сколько|заказ/i.test(text)
+    ? "Наличие и сроки проверит диспетчер. Условия согласует Владимир, техническое решение проверит специалист."
+    : "Наявність і строки перевірить диспетчер. Умови узгодить Володимир, технічне рішення перевірить фахівець.";
+  return { reply, budget: null, options: ["Створити заявку", "Інша задача"] };
+}
+
 export function safeReply(result, text) {
+  if (asksPrice(text)) return ownerQuote(text);
+  if (requiresDispatcher(result)) return dispatcherReview(text);
   const value = { ...result, budget: null };
   const words = JSON.stringify([value.reply, value.sections, value.options?.filter?.(v => v !== "Скільки це коштує?"), value.comment]);
-  if (asksPrice(text) || /[₴$€£₽]|грн|грив|uah|usd|eur|долар|доллар|євро|евро|(?:цін|цен|кошту|стоим|вартіст|тариф|прайс|price|cost|бюджет|знижк|скидк|за годину|за час|за зміну|за смену|per hour|обійдеться|обойдется|оплат|сум[ам]|расч[её]т|розрахунок вартості)/iu.test(words))
+  if (/[₴$€£₽]|грн|грив|uah|usd|eur|долар|доллар|євро|евро|(?:цін|цен|кошту|стоим|вартіст|тариф|прайс|price|cost|бюджет|знижк|скидк|за годину|за час|за зміну|за смену|per hour|обійдеться|обойдется|оплат|сум[ам]|расч[её]т|розрахунок вартості)/iu.test(words))
     return ownerQuote(text);
   return value;
 }
