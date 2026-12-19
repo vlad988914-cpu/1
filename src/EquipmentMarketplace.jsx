@@ -1,3 +1,4 @@
+import { consult, nextQuestion } from "../shared/consultation.js";
 import { AdConsent, AdOutcomes, currentClick, enabled as adOutcomesEnabled } from "./AdOutcomes.jsx";
 import { trackLead, trackSignup, trackCall } from "./track.js";
 import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
@@ -5325,25 +5326,24 @@ async function callAssistantApi(messages) {
   if (aiServerDown) throw new Error("ai server unavailable");
 
   // Anthropic вимагає, щоб перше повідомлення було від user (без привітання асистента)
-  const apiMessages = messages.map((m) => ({ role: m.role, content: m.text }));
+  const apiMessages = messages.slice(-12).map((m) => ({ role: m.role, content: m.text.slice(0,1500) }));
   while (apiMessages.length && apiMessages[0].role !== "user") apiMessages.shift();
 
-  let r;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4500);
+  let data;
   try {
-    r = await fetch("/api/chat", {
+    const r = await fetch("/api/chat", {
+      signal: controller.signal,
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: apiMessages }),
     });
-  } catch (e) {
-    aiServerDown = true;
-    throw e;
+    if (!r.ok) throw new Error("chat api " + r.status);
+    data = await r.json();
+  } finally {
+    clearTimeout(timeout);
   }
-  if (!r.ok) {
-    if (r.status === 500 || r.status === 404) aiServerDown = true; // немає ключа чи функції — не повторюємо
-    throw new Error("chat api " + r.status);
-  }
-  const data = await r.json();
   if (data && data.configured === false) {
     aiServerDown = true; // ключ не налаштовано — до кінця сесії відповідаємо з локальної бази знань
     throw new Error("ai server not configured");
@@ -5453,7 +5453,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
   const closeChatLabel = lang === "ru" ? "Закрыть чат" : lang === "en" ? "Close chat" : "Закрити чат";
   const listRef = useRef(null);
   useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "auto" });
   }, [messages, loading, open]);
 
   useEffect(() => {
@@ -5538,7 +5538,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
     setInput("");
     setLoading(true);
     const isChip = !spoken && typeof override === "string";
-    const language = isChip ? dialogLanguage : replyLanguage(text, dialogLanguage);
+    const language = isChip ? dialogLanguage : /^(?:привет|здравствуйте|добрый день|николаев)(?!\p{L})/iu.test(text) ? "ru" : replyLanguage(text, dialogLanguage);
     if (!isChip) setDialogLanguage(language);
     const localized = (uk, ru, en) => ({ uk, ru, en })[language] || uk;
     const emit = (reply, extras = {}) => { addAssistant({ text: reply, ...extras }); speak(reply, language); };
@@ -5581,6 +5581,19 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
       if (support?.urgent || faq?.urgent) {
         emit(support?.urgent ? support.text : faq.text, { options: ["Інша задача"] });
         return;
+      }
+      if (!isChip && !intent && !support && !faq && !quoteAsked && !material && !requestsAvailability(matchingText) && !["outside","earth","unit"].includes(flow)) {
+        const quick = consult(matchingText, ctx, language);
+        if (quick) {
+          setCtx(quick.ctx);
+          const matches = listings?.filter(l => l.available && l.type === quick.ctx.types[0] && (!quick.ctx.region || l.region === quick.ctx.region)).slice(0, 2);
+          emit(quick.reply, {
+            intent: quick.ready ? "request" : undefined,
+            matchedListings: !ctx.types.length && quick.ctx.types.length ? matches : undefined,
+            options: quick.ctx.types.length ? ["Показати ще варіанти", "Інша задача"] : ["Інша задача"],
+          });
+          return;
+        }
       }
       if (["outside", "clarify", "earth", "unit"].includes(flow)) {
         emit(briefQuestion(flow, language), { options: flow === "outside" ? JOB_PILLS.slice(0, 4) : ["Інша задача"] });
@@ -5646,9 +5659,19 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
         emit(reply.trim() + (quoteAsked ? " " + quote : "") + availabilityNote, { options: haul || explicitNoHaul ? availableOptions : ["Потрібне вивезення ґрунту", ...availableOptions] });
         return;
       }
+      if (ctx.volume && !ctx.haul && /^(?:нет|ні|не треба|не надо|без вывоз[а]?|без вивозу|no)[.! ]*$/iu.test(text)) {
+        setCtx({ ...ctx, text: ctx.text + ". Без вивезення ґрунту" });
+        emit(localized("Записав без вивезення. Перевірте заявку.", "Записал без вывоза. Проверьте заявку.", "No haulage noted. Please review the request."), {intent:"request"});
+        return;
+      }
       if (ctx.volume && (/^(потрібне вивезення|так|да|вывозить|вивозити|yes)/i.test(text) || (ctx.haul && /(?:на|до|distance|відстань)\s*\d/i.test(text)))) {
         const types = [...new Set([...ctx.types, "Самоскид"])];
-        setCtx({ ...ctx, types, region, haul: true, text: ctx.text + ". " + text });
+        const affirmative = /^(?:да|так|yes)[.! ]*$/iu.test(text);
+        setCtx({ ...ctx, types, region, haul: true, text: ctx.text + ". " + (affirmative ? "Вивезення ґрунту самоскидом" : text) });
+        if (!ctx.haul && !/\d\s*(?:км|km)/iu.test(text)) {
+          emit(localized("Додав самоскид. Як далеко везти ґрунт?", "Добавил самосвал. Как далеко везти грунт?", "Added a dump truck. How far should the soil be hauled?"), { options: availableOptions });
+          return;
+        }
         emit(localized(
           "Вивезення самоскидом і ваші уточнення додано в чернетку заявки.",
           "Вывоз самосвалом и ваши уточнения добавлены в черновик заявки.",
@@ -5667,23 +5690,24 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
       if (quoteAsked && !detailsRequested) {
         const types = ctx.types.length ? ctx.types : advice?.types.length ? advice.types : local.types || (local.type ? [local.type] : []);
         setCtx({ ...ctx, region, types, text: [ctx.text, isChip ? "" : cleanTask(text)].filter(Boolean).join(". ").slice(0, 260) });
-        emit(quote + " " + localized(
+        emit(quote + " " + (ctx.types.length && ctx.region ? nextQuestion(ctx, language) || localized("Перевірте заявку.", "Проверьте заявку.", "Review the request.") : localized(
           "Вкажіть завдання та місце робіт у заявці.",
           "Укажите задачу и место работ в заявке.",
           "Add the job and location to the request."
-        ) + availabilityNote, { options: availableOptions, intent: "request" });
+        )) + availabilityNote, { options: availableOptions, intent: "request" });
         return;
       }
       if (advice) {
         const types = advice.types;
-        setCtx({ types, region, text, jobTitle: "" });
+        const continuing = !ctx.material && types.some(type => ctx.types.includes(type));
+        setCtx({ types, region, text: continuing ? [ctx.text, text].filter(Boolean).join(". ") : text, jobTitle: "" });
         emit(advice.reply + (quoteAsked ? " " + quote : "") + availabilityNote,
           { options: availableOptions, intent: intent === "request" ? "request" : undefined });
         return;
       }
       if (availability || intent === "request") {
         const types = local.types || (local.type ? [local.type] : ctx.types);
-        setCtx({ ...ctx, types, region, text });
+        setCtx({ ...ctx, types, region, text: [ctx.text, cleanTask(text)].filter(Boolean).join(". ") });
         emit(availability ? availabilityText[language] : localized(
           "Відкрийте форму, перевірте задачу й додайте контакт. Диспетчер уточнить, яка техніка підійде.",
           "Откройте форму, проверьте задачу и добавьте контакт. Диспетчер уточнит, какая техника подойдёт.",
@@ -5702,6 +5726,10 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
         try {
           parsed = safeReply(await callAssistantApi(nextMessages), text);
         } catch {
+          if (ctx.types.length && !ctx.material) {
+            emit(nextQuestion(ctx,language) || localized("Перевірте чернетку заявки з диспетчером.", "Проверьте черновик заявки с диспетчером.", "Review the draft with the dispatcher."), {options:availableOptions});
+            return;
+          }
           if (language !== "uk" || local.reply === FALLBACK_ANSWER.reply) {
             parsed = { ...FALLBACK_ANSWER, reply: localized(
               "Підкажіть, що треба зробити на об’єкті або який матеріал привезти?",
@@ -5719,7 +5747,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
       // Контекст задачі оновлюємо лише відповіддю про конкретну роботу. Відповіді про ціну чи
       // порівняння техніки не затирають уже підібраний комплект.
       const isJobAnswer = !!parsed.jobId || typesFromReply.length > 0;
-      if (isJobAnswer) setCtx({ types: allTypes, jobTitle: parsed.jobTitle || "", text, region: region || parsed.region });
+      if (isJobAnswer) setCtx({ types: allTypes, jobTitle: parsed.jobTitle || "", text: allTypes.some(type => ctx.types.includes(type)) ? [ctx.text,text].filter(Boolean).join(". ") : text, region: region || parsed.region });
       else if (allTypes.length && !ctx.types.length) setCtx({ types: allTypes, jobTitle: "", text, region: region || parsed.region || null });
 
       // Ground the recommendation in real inventory: show listings that fit,
@@ -5953,7 +5981,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
                 )}
               </div>
             ))}
-            {loading && <div className="ai-bubble assistant">Друкує…</div>}
+            {loading && <div className="ai-bubble assistant" role="status">{dialogLanguage === "ru" ? "Подбираю решение…" : dialogLanguage === "en" ? "Checking the details…" : "Підбираю рішення…"}</div>}
             {!loading && (messages.length === 1 || messages[messages.length - 1]?.role === "assistant") && (() => {
               const last = messages[messages.length - 1];
               if (last.intent) return null;

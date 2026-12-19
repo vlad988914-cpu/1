@@ -64,7 +64,7 @@ export function startChatDictation(browser, language, onStatus, onText, onPrevie
       showPreview("");
       onText(text);
       onStatus("mic-processing");
-      wait(1200);
+      wait(350);
       if (!stopping) {
         stopping = true;
         try { engine.stop(); } catch { /* Already ending. Keep the watchdog. */ }
