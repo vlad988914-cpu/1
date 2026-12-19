@@ -163,13 +163,13 @@ export const materialsLabel = (lang) => (UI[lang] || UI.uk).label;
 // (сипучі — «Самоскид», плити й блоки — «Маніпулятор»), а що саме потрібно — першим рядком коментаря (українською).
 export function MaterialsRequestForm({ onSubmit, user, initial, lang, cities }) {
   // Generic /budmaterialy/ links use slab without a condition. Product cards specify both.
-  const generic = initial?.material === "slab" && initial.condition == null;
+  const generic = !initial?.fromAI && initial?.material === "slab" && initial.condition == null;
   const first = generic ? null : MATERIALS.find((m) => m.id === initial?.material);
   const [form, setForm] = useState({
     material: first?.id || "",
-    cond: first?.cond.includes(initial.condition) ? initial.condition : first?.cond[0] || "",
-    qty: "",
-    region: cities.includes(initial?.region) ? initial.region : "Миколаїв",
+    cond: first?.cond.includes(initial?.condition) ? initial.condition : initial?.fromAI && first?.cond.length > 1 ? "" : first?.cond[0] || "",
+    qty: initial?.fromAI ? (initial.quantity || "").slice(0,60) : "",
+    region: cities.includes(initial?.region) ? initial.region : initial?.fromAI ? "" : "Миколаїв",
     address: "",
     phone: user?.phone || "",
     details: initial?.fromAI ? (initial.comment || "").slice(0,200) : "",
@@ -196,6 +196,10 @@ export function MaterialsRequestForm({ onSubmit, user, initial, lang, cities }) 
     if (pending.current) return;
     if (!material) {
       setError("Оберіть матеріал.");
+      return;
+    }
+    if (!form.region || !form.cond) {
+      setError(!form.region ? "Вкажіть місто доставки." : "Оберіть стан матеріалу.");
       return;
     }
     const contact = form.phone.trim();
@@ -246,12 +250,14 @@ export function MaterialsRequestForm({ onSubmit, user, initial, lang, cities }) 
         </select>
       </Field>
       {material?.cond.length > 1 && <Field label="Стан">
-        <select value={form.cond} onChange={set("cond")} style={inputStyle}>
+        <select required value={form.cond} onChange={set("cond")} style={inputStyle}>
+          <option value="" disabled>{lang === "en" ? "Choose condition" : lang === "ru" ? "Выберите состояние" : "Оберіть стан"}</option>
           {material.cond.map((c) => <option key={c} value={c}>{COND[c][lang] || COND[c].uk}</option>)}
         </select>
       </Field>}
       <Field label="Місто">
-        <select value={form.region} onChange={(event) => { const region = event.target.value; setForm((cur) => ({ ...cur, region, address: "" })); setError(""); }} style={inputStyle}>
+        <select required value={form.region} onChange={(event) => { const region = event.target.value; setForm((cur) => ({ ...cur, region, address: "" })); setError(""); }} style={inputStyle}>
+          <option value="" disabled>{lang === "en" ? "Choose the delivery city" : lang === "ru" ? "Выберите город доставки" : "Оберіть місто доставки"}</option>
           {cities.map((c) => <option key={c}>{c}</option>)}
           <option>Інше</option>
         </select>

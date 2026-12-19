@@ -25,10 +25,24 @@ test('no fictitious revenue',()=>{
 });
 test('request links only, same origin, keep form parameters',()=>{
  const origin='https://example.org';
+ const location={origin,hostname:'example.org',search:'?gclid=FakeId_12&phone=secret'};
  const links=[origin+'/?request=1&quote=1&material=sand',origin+'/?request=1','https://example.net/?request=1',origin+'/?request=10'].map(href=>({href}));
- vm.runInNewContext(fs.readFileSync(new URL('../public/request-attribution.js',import.meta.url),'utf8'),{URL,URLSearchParams,window:{location:{origin,search:'?gclid=FakeId_12&phone=secret'}},document:{querySelectorAll:()=>links}});
+ vm.runInNewContext(fs.readFileSync(new URL('../public/request-attribution.js',import.meta.url),'utf8'),{URL,URLSearchParams,location,window:{location},document:{querySelectorAll:()=>links,querySelector:()=>null}});
  assert.ok(links[0].href.includes('material=sand&gclid=FakeId_12'));
  assert.ok(links[1].href.includes('gclid=FakeId_12'));
  assert.ok(!JSON.stringify(links).includes('secret'));
  assert.ok(links.slice(2).every(l=>!l.href.includes('gclid')));
+});
+test('assistant link retains permitted campaign parameters only',()=>{
+ const origin='https://example.org';
+ const location={origin,hostname:'example.org',pathname:'/budmaterialy/',search:'?utm_source=test&phone=secret'};
+ const request={href:origin+'/?request=1&quote=1',origin,pathname:'/',search:'?request=1&quote=1'};
+ let assistant;
+ const heading={after:link=>{assistant=link;}};
+ const document={querySelectorAll:()=>[request],querySelector:()=>heading,links:[request],createElement:()=>({style:{}})};
+ vm.runInNewContext(fs.readFileSync(new URL('../public/request-attribution.js',import.meta.url),'utf8'),{URL,URLSearchParams,location,window:{location},document});
+ const params=new URL(assistant.href).searchParams;
+ assert.equal(params.get('assistant'),'materials');
+ assert.equal(params.get('utm_source'),'test');
+ assert.equal(params.has('phone'),false);
 });
