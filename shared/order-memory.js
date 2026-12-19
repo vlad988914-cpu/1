@@ -1,3 +1,4 @@
+import { orderAdvice } from "./order-advice.js";
 import { machines } from "./consultation.js";
 import { dispatcherRegion, materialDetails, requestsAvailability, availabilityText } from "./dispatcher.js";
 import { asksPrice } from "./workKnowledge.js";
@@ -72,8 +73,9 @@ function prompt(d,ru) {
   }
   if (["road","concrete","grading"].includes(d.kind)) {
     if (!d.length || !d.width) return say("Які розміри ділянки в метрах?","Какие размеры участка в метрах?");
-    if (!d.depth && d.kind!=="grading") return say("Яка товщина шару?","Какая толщина слоя?");
+    if (!d.depth && d.kind!=="grading" && !d.profiling) return say("Яка товщина шару?","Какая толщина слоя?");
   }
+  if (d.kind==="demolition" && d.cargo && !d.structure) return say("З якого матеріалу конструкція?", "Из какого материала конструкция?");
   if (d.kind==="demolition" && (!d.structure || !d.cargo)) return say("Що демонтуємо і з якого матеріалу?","Что сносим и из какого материала?");
   if (d.kind==="haul" && !d.total) return say("Скільки тонн або м³ веземо?","Сколько тонн или м³ везём?");
   if (d.kind==="haul" && !d.distance) return say("Яка відстань перевезення?","Какое расстояние перевозки?");
@@ -84,17 +86,20 @@ function prompt(d,ru) {
   return "";
 }
 
-function description(d,results) {
-  return [d.name,d.condition==="used" && "б/у",d.structure,d.cargo,d.region,d.date,d.time,d.duration,d.distance,
-    ...Object.entries(units).map(([key,label])=>d[key] && label+" "+d[key]+" м"),
+const namesRu = {"Екскаватор":"Экскаватор","Міні-екскаватор":"Мини-экскаватор","Гідромолот":"Гидромолот","Самоскид":"Самосвал","Навантажувач":"Погрузчик","Автовишка":"Автовышка","Маніпулятор":"Манипулятор","Перевезення":"Перевозка","Планування ділянки":"Планировка участка","Засипка й ущільнення":"Засыпка и уплотнение","Дорога / майданчик":"Дорога / площадка","Бетонні роботи":"Бетонные работы","Пісок":"Песок","Щебінь":"Щебень","Миколаїв":"Николаев","Одеса":"Одесса","Київ":"Киев"};
+const unitsRu = {length:"Длина",width:"Ширина",depth:"Толщина",height:"Высота",radius:"Вылет"};
+function description(d,results,ru=false) {
+  const locale=value=>ru && value ? value.split(" · ").map(x=>namesRu[x]||x).join(" · ") : value;
+  return [locale(d.name),d.condition==="used" && "б/у",d.structure,locale(d.cargo),locale(d.region),d.date,d.time,d.duration,d.clearance,d.distance,
+    ...Object.entries(ru?unitsRu:units).map(([key,label])=>d[key] && label+" "+d[key]+" м"),
     d.total && show(d.total),d.density && d.density+" т/м³", ...results].filter(Boolean).join(". ");
 }
 
 // One draft per chat. Never derive a booking, price or density from defaults.
 export function orderTurn(text,ctx,lang) {
-  if (lang==="en" || text.length>200 || /не (?:хочу|треба|нуж|потріб)|без вивоз|без вывоз|знижк|скидк|догов|оплат|гарант|небезп|опасн|газопров|електр|электр|порад|посовет|порівн|сравн|відрізн|отлич|як краще|как лучше/iu.test(text)) return null;
+  if (lang==="en" || text.length>200 || /(?:^|[^\p{L}])не (?:хочу|треба|нуж|потріб)|без вивоз|без вывоз|знижк|скидк|догов|оплат|гарант|небезп|опасн|газопров|електр|электр|порівн|сравн|відрізн|отлич|як краще|как лучше/iu.test(text)) return null;
   if (/[їєіґ]|потріб|скільки|вартість/iu.test(text)) lang="uk";
-  else if (/[ыёэъ]|нужен|нужна|сколько|какая|весит|толщина|снести|песка|песок|кирпич/iu.test(text)) lang="ru";
+  else if (/[ыёэъ]|можно|послезавтра|сегодня|нужен|нужна|сколько|какая|весит|толщина|снести|песка|песок|кирпич/iu.test(text)) lang="ru";
   else lang=ctx.order?.lang || lang;
   const ru=lang==="ru", say=(uk,rs)=>ru?rs:uk;
   let old=ctx.order;
@@ -104,18 +109,33 @@ export function orderTurn(text,ctx,lang) {
     if (prior) old={kind:prior[0],name:prior[2],types:ctx.types?.length?ctx.types:prior[3],region:ctx.region};
     else if (/підняти вантаж/iu.test(ctx.text)) old={kind:"lift",name:"Кран",types:["Кран"],region:ctx.region};
   }
-  if (/или|або/iu.test(text) && /\d/.test(text)) return null;
-  if (/яка різниця|какая разница|підходить|подойд[её]т|можно ли|чи можна|підтверд|подтверд|чи витримає|выдержит/iu.test(text)) return null;
+  const type=old?.types?.[0] || ctx.types?.[0];
   const machine=machines.find(([,re])=>re.test(text))?.[0];
+  const price=asksPrice(text);
+  const available=requestsAvailability(text) || /свободен|вільний|вільна/iu.test(text);
+  if (type && (!machine || machine===type) && !/авар|кабел|дрот|провод|леп(?!\p{L})|безпек|опасност|обвал|тріщин|трещин/iu.test(text)) {
+    const advice=orderAdvice(text,type,ru,price);
+    if (advice) return {ctx,reply:advice};
+  }
+  if (/порад|посовет/iu.test(text)) return null;
+  if (/(?:^|\s)(?:или|або)(?!\p{L})/iu.test(text) && /\d/.test(text)) return null;
+  if (/яка різниця|какая разница|підходить|подойд[её]т|можно ли|чи можна|підтверд|подтверд|чи витримає|выдержит/iu.test(text)) return null;
   const mat=materialDetails(text,false);
-  const job=jobs.find(([,re])=>re.test(text));
+  const job=old?.kind==="demolition" && /^бетон[.! ]*$/iu.test(text) ? null : jobs.find(([,re])=>re.test(text));
   if (/транше|котлован/iu.test(text) || mat?.material==="choose") return null;
-  const price=asksPrice(text), available=requestsAvailability(text);
+
+  const correction=old && ((old.trips && /по\s*\d/iu.test(text)) ||
+    (/\d/iu.test(text) && /высота|висота|дальність|расстояние|годин|час|смен|змін/iu.test(text)) ||
+    /^(?:можно|можна|а якщо|а если)\s+(?:на\s+)?/iu.test(text) && dates.test(text));
   const calc=trip.test(text)||/об[’'ʼъ]?[єеё]м|куб|тонн|площа|площадь|перерах|пересчит/iu.test(text);
   if (/(?:[-−]\s*\d|\d\s*[-–]\s*\d)/u.test(text)) return null;
-  if (/[?]|^(?:як|как|що|что|чому|почему|можна|можно|який|какой)\s/iu.test(text) && !price && !available && !calc && !/товщин|толщин|длин|довжин|ширин|вылет|виліт/iu.test(text)) return null;
+  if (/[?]|^(?:як|как|що|что|чому|почему|можна|можно|який|какой)\s/iu.test(text) && !price && !available && !calc && !correction && !/товщин|толщин|длин|довжин|ширин|вылет|виліт/iu.test(text)) return null;
   let spec;
-  if (old?.kind==="lift" && mat && /плит|блок/iu.test(text) && !/достав|заказ|замов|куп/iu.test(text)) {
+  const buying=/достав|купити|купить|замов|заказ|привез|придбати|покуп/iu.test(text);
+  const cargoOnly=mat && ["gravel","sand","rubble"].includes(mat.material) && !buying;
+  if (old && !old.material && !machine && cargoOnly && ["Навантажувач","Каток","Самоскид","Грейдер","Бульдозер"].includes(type) && !job) {
+    spec=old;
+  } else if (old?.kind==="lift" && mat && /плит|блок/iu.test(text) && !/достав|заказ|замов|куп/iu.test(text)) {
     spec=old;
   } else if (old && !machine && !job && mat && ["road","concrete","haul"].includes(old.kind) && !/достав|купити|купить|замов|заказ/iu.test(text)) {
     spec=old;
@@ -130,13 +150,20 @@ export function orderTurn(text,ctx,lang) {
   }
   if (!old && !spec) return null;
   if (old && !spec && /новая задача|нова задача|замість|вместо/iu.test(text)) return null;
-  if (!old && ctx.text && /котлован|транше/iu.test(ctx.text) && (!spec || spec.kind==="haul")) return null;
-  const fresh=spec && (!old || old.name!==spec.name || /інш[аи]|друг[ао]|новая задача|нова задача/iu.test(text));
+  if (!old && ctx.text && /котлован|транше/iu.test(ctx.text) && !machine && (!spec || spec.kind==="haul")) return null;
+  const reset=/(?:^|\s)(?:інша|інший|другая|другой|новая задача|нова задача)(?!\p{L})/iu.test(text);
+  // A job that describes the selected machine keeps the original booking details.
+  if (old && job && !machine && !reset && !old.material && ["rental","haul",job[0]].includes(old.kind) &&
+      (job[3].includes(type) || (type==="Гідромолот" && job[0]==="demolition"))) {
+    spec={...old,kind:job[0],name:type+" · "+job[2]};
+  }
+  const fresh=spec && (!old || old.name!==spec.name || reset);
   const d=fresh?{...spec}:{...old};
   if (fresh && !old && !ctx.types?.length && !ctx.material && ctx.region && !ctx.volume) d.region=ctx.region;
   d.lang=lang;
   const before=JSON.stringify(d);
   if (spec===old && mat) d.cargo=materialNames[mat.material];
+  if (d.types[0]==="Грейдер" && /профілю|профилир/iu.test(text)) d.profiling=true;
   if (d.material && ["blocks","road","slab"].includes(d.material)) {
     if (/вживан|б\s*\/?у|уживан/iu.test(text)) d.condition="used";
     else if (/нов[аіые]/iu.test(text)) d.condition="new";
@@ -152,12 +179,16 @@ export function orderTurn(text,ctx,lang) {
   if (region) d.region=region;
   const date=text.replace(/\d+[.,]\d+\s*(?:м|т|кг|см|куб)/giu,"").match(dates)?.[0];
   if (date) d.date=date;
+  const spelled=text.match(/(?:^|\s)(одну|две|дві|три|четыре|чотири|пять|п’ять)\s+(смен\p{L}*|змін\p{L}*|час\p{L}*|годин\p{L}*)/iu);
+  if (spelled) d.duration=spelled[0].trim();
+  const clearance=text.match(/(?:проїзд|проезд|ворота)\s*\d+(?:[.,]\d+)?\s*(?:м|см)(?!\p{L})/iu);
+  if (clearance) d.clearance=clearance[0];
   for(const [key,re] of [
     ["time",/\d{1,2}:\d{2}|\d{1,2}\s*(?:ранку|утра|вечора|вечера)/iu],
     ["duration",/\d+\s*(?:годин\p{L}*|час\p{L}*|смен\p{L}*|змін\p{L}*|дн\p{L}*|день)/iu],
     ["distance",/\d+(?:[.,]\d+)?\s*км/iu],
     ["structure",/цегл\p{L}*|кирпич\p{L}*|залізобетон\p{L}*|железобетон\p{L}*|ракуш\p{L}*|бетон\p{L}*/iu],
-    ["cargo",/[гґ]рунт\p{L}*|песок|пісок|смітт\p{L}*|мусор\p{L}*|щеб\p{L}*|контейнер\p{L}*|гараж|будинок|будівл\p{L}*|дома?(?!\p{L})|склад/iu]
+    ["cargo",/[гґ]рунт\p{L}*|песок|пісок|смітт\p{L}*|мусор\p{L}*|щеб\p{L}*|контейнер\p{L}*|фундамент\p{L}*|гараж|будинок|будівл\p{L}*|дома?(?!\p{L})|склад/iu]
   ]) {
     const hit=text.match(re);
     if(hit && (key!=="structure" || d.kind==="demolition")) d[key]=hit[0];
@@ -181,13 +212,15 @@ export function orderTurn(text,ctx,lang) {
     else if (!(d.kind==="lift" && a.unit==="шт")) d.total=a;
   }
   if (d.kind==="lift" && /плит/iu.test(text)) d.cargo="Плити";
-  if (!fresh && before===JSON.stringify(d) && !price && !available && !calc && !region && !date) return null;
+  if (!fresh && !spec && before===JSON.stringify(d) && !price && !available && !calc && !region && !date && !correction) return null;
   const [results,missing]=calculations(d,ru,text);
   d.awaitCapacity=!!(d.trips && !d.capacity && missing && /за рейс/iu.test(missing));
   const ask=missing || prompt(d,ru);
-  const reply=[price && say("Вартість розрахує Володимир.","Стоимость рассчитает Владимир."),
+  const changed=["height","radius","duration","clearance","date","region","distance"].find(k=>d[k] && d[k]!==old?.[k] && old?.[k]);
+  const summary=changed ? (units[changed] ? (ru ? unitsRu[changed] : units[changed])+" "+d[changed]+" м" : (ru && namesRu[d[changed]] || d[changed])) : "";
+  const reply=[summary && say("Оновив у чернетці — ","Обновил в черновике — ")+summary+".",price && say("Вартість розрахує Володимир.","Стоимость рассчитает Владимир."),
     (available || date) && availabilityText[lang],...results,
-    ask || say("Перевірте дані в заявці.","Проверьте данные в заявке.")].filter(Boolean).join(" ");
+    ask || (!price && !available && !summary && !results.length && say("У чернетці — ","В черновике — ")+description(d,[],ru)+".")].filter(Boolean).join(" ");
   return {ctx:{...(d.kind==="soil"?ctx:{}),order:d,types:d.types,region:d.region||null,text:description(d,results),
     material:d.material,condition:d.condition,quantity:d.material && d.total?show(d.total):""},reply,ready:!ask};
 }
