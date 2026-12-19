@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { supabase } from "./supabaseClient";
 import { PageShell, Plate, Label, badgeStyle, miniBtn, ErrorText, Field, primaryBtn, smallBtn, selectStyle, inputStyle, Modal, RoleTag, lgGlass } from "./ui.jsx";
 import { asksPrice, ownerQuote, safeReply, pitVolume, answerFromKnowledge, FALLBACK_ANSWER, JOB_PILLS, HELPER_PILLS } from "../shared/workKnowledge.js";
+import { technicalFaq } from "../shared/dispatcher-faq.js";
 import { replyLanguage, dispatcherRegion, materialDetails, readyAdvice, conversationKind, briefQuestion, normalizeJobWords, requestsAvailability, availabilityText, supportReply } from "../shared/dispatcher.js";
 import { ClientCabinet, OwnerCabinet, NotificationsPanel, BookingForm, AvailabilityCalendar } from "./cabinets.jsx";
 import { WantedBoard, RespondForm } from "./wanted.jsx";
@@ -5552,6 +5553,12 @@ function AiAssistant({ onRegisterEquipment, lang, user, onPrefillRequest, onView
       );
       const availabilityNote = availability ? " " + availabilityText[language] : "";
       const availableOptions = ["Створити заявку", "Інша задача"];
+      const support = supportReply(text, language, "+380 98 131 97 25");
+      const faq = !isChip && flow !== "outside" ? technicalFaq(text, language) : null;
+      if (support?.urgent || faq?.urgent) {
+        emit(support?.urgent ? support.text : faq.text, { options: ["Інша задача"] });
+        return;
+      }
       if (["outside", "clarify", "earth", "unit"].includes(flow)) {
         emit(briefQuestion(flow, language), { options: flow === "outside" ? JOB_PILLS.slice(0, 4) : ["Інша задача"] });
         return;
@@ -5561,7 +5568,6 @@ function AiAssistant({ onRegisterEquipment, lang, user, onPrefillRequest, onView
         emit(availabilityText[language], { options: availableOptions });
         return;
       }
-      const support = supportReply(text, language, "+380 98 131 97 25");
       if (support) {
         emit(support.text + (!support.urgent && availability ? availabilityNote : ""),
           support.forRequest ? { intent: "request", options: availableOptions } : { options: ["Інша задача"] });
@@ -5580,6 +5586,12 @@ function AiAssistant({ onRegisterEquipment, lang, user, onPrefillRequest, onView
           "Нажмите «Зарегистрировать технику». После входа в аккаунт владельца сможете добавить машину в каталог.",
           "Choose “Register equipment.” After signing in as an owner, you can add the machine to the catalogue."
         ), { intent: "owner" });
+        return;
+      }
+      if (faq && intent !== "request") {
+        // Advisory answers must not replace an existing draft, create a booking,
+        // invent an equipment listing, or quietly switch to a materials order.
+        emit(faq.text + (quoteAsked ? " " + quote : "") + availabilityNote, { options: availableOptions });
         return;
       }
       if (material) {

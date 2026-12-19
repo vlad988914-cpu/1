@@ -53,7 +53,15 @@ export function materialDetails(text, materialMode = false) {
     : material === "rubble" ? "used" : ["sand", "gravel"].includes(material) ? "new" : null;
   const unit = text.match(/(\d+(?:[.,]\d+)?)\s*(тонн?\p{L}*|т(?!\p{L})|tons?\b|tonnes?\b|м[³3]|m[³3]|куб\p{L}*|шт\.?|штук\p{L}*|pcs\b|pieces?\b)/iu);
   const count = conditions ? text.match(/(?:^|[^\p{L}\d.,-])(\d+)\s+(?:(?:б\s*\/?\s*у|вживан\p{L}*|уживан\p{L}*|нов\p{L}*|стар\p{L}*|дорожн\p{L}*|фундаментн\p{L}*|used|new|road|foundation|floor|hollow.core)\s+){0,4}(?:блок\p{L}*|плит\p{L}*|slabs?|blocks?|фбс|fbs)(?!\p{L})/iu) : null;
-  return { material, condition: state, quantity: unit ? unit[1] + " " + unit[2] : count ? count[1] : "" };
+  const wordCount = conditions ? text.match(/(?:^|[^\p{L}])(?<word>два|дві|три|чотири|четыре|п[’'ʼ]?ять|пять|шість|шесть|сім|семь|вісім|восемь|дев[’'ʼ]?ять|десять|two|three|four|five|six|seven|eight|nine|ten)\s+(?:(?:нов\p{L}*|вживан\p{L}*|уживан\p{L}*|дорожн\p{L}*|фундаментн\p{L}*|used|new|road|foundation|floor|hollow.core|б\s*\/?\s*у)\s+){0,4}(?:блок\p{L}*|плит\p{L}*|slabs?|blocks?|фбс|fbs)(?!\p{L})/iu)?.groups?.word : null;
+  const spelled = [
+    ["два", "дві", "two"], ["три", "three"], ["чотири", "четыре", "four"],
+    ["пять", "five"], ["шість", "шесть", "six"], ["сім", "семь", "seven"],
+    ["вісім", "восемь", "eight"], ["девять", "nine"], ["десять", "ten"]
+  ].findIndex(group => group.includes(wordCount?.toLowerCase().replace(/[’'ʼ]/gu, "")));
+  // Uncertain alternatives ("six or eight") should be clarified, not filled in.
+  const uncertain = /(?:або|чи|или|\bor\b)/iu.test(text);
+  return { material, condition: state, quantity: unit ? unit[1] + " " + unit[2] : count ? count[1] : spelled >= 0 && !uncertain ? String(spelled + 2) : "" };
 }
 
 export const requestsAvailability = text => /(?:вільн|наявн|в наличии|свободн|доступн|заброньовано|забронирова|забронюва|брон[ьюі]|availability|available|guarantee|reserve|booking|\bbook\b|(?:чи\s+)?є\s+(?:машин|технік|кран|екскават|самоскид|маніпулятор)|\b(?:booked|free tomorrow)\b)/iu.test(text);
