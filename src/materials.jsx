@@ -162,10 +162,12 @@ export const materialsLabel = (lang) => (UI[lang] || UI.uk).label;
 // Заявка на матеріали. У базі тип обирається лише з переліку техніки, тому шлемо тип машини доставки
 // (сипучі — «Самоскид», плити й блоки — «Маніпулятор»), а що саме потрібно — першим рядком коментаря (українською).
 export function MaterialsRequestForm({ onSubmit, user, initial, lang, cities }) {
-  const first = MATERIALS.find((m) => m.id === initial.material) || MATERIALS[0];
+  // Generic /budmaterialy/ links use slab without a condition. Product cards specify both.
+  const generic = initial?.material === "slab" && initial.condition == null;
+  const first = generic ? null : MATERIALS.find((m) => m.id === initial?.material);
   const [form, setForm] = useState({
-    material: first.id,
-    cond: first.cond.includes(initial.condition) ? initial.condition : first.cond[0],
+    material: first?.id || "",
+    cond: first?.cond.includes(initial.condition) ? initial.condition : first?.cond[0] || "",
     qty: "",
     region: "Миколаїв",
     address: "",
@@ -176,14 +178,15 @@ export function MaterialsRequestForm({ onSubmit, user, initial, lang, cities }) 
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const pending = useRef(false);
-  const material = MATERIALS.find((m) => m.id === form.material) || MATERIALS[0];
+  const material = MATERIALS.find((m) => m.id === form.material);
   const set = (key) => (event) => {
     const value = event.target.value;
     setForm((cur) => ({ ...cur, [key]: value }));
     setError("");
   };
   const setMaterial = (event) => {
-    const next = MATERIALS.find((m) => m.id === event.target.value) || MATERIALS[0];
+    const next = MATERIALS.find((m) => m.id === event.target.value);
+    if (!next) return;
     setForm((cur) => ({ ...cur, material: next.id, cond: next.cond.includes(cur.cond) ? cur.cond : next.cond[0] }));
     setError("");
   };
@@ -191,6 +194,10 @@ export function MaterialsRequestForm({ onSubmit, user, initial, lang, cities }) 
   const submit = async (event) => {
     event.preventDefault();
     if (pending.current) return;
+    if (!material) {
+      setError("Оберіть матеріал.");
+      return;
+    }
     const contact = form.phone.trim();
     const digits = contact.replace(/\D/g, "");
     if (!/^[+()\d\s.-]+$/.test(contact) || digits.length < 9 || digits.length > 13) {
@@ -199,8 +206,8 @@ export function MaterialsRequestForm({ onSubmit, user, initial, lang, cities }) 
     }
     const address = form.address.trim();
     const qty = form.qty.trim();
-    if (!address || !qty) {
-      setError("Вкажіть кількість і адресу доставки.");
+    if (form.region === "Інше" && !address) {
+      setError("Вкажіть населений пункт.");
       return;
     }
     pending.current = true;
@@ -208,8 +215,8 @@ export function MaterialsRequestForm({ onSubmit, user, initial, lang, cities }) 
     try {
       const comment = [
         `БУДМАТЕРІАЛИ: ${material.name.uk} (${COND[form.cond].uk.toLowerCase()})`,
-        `Кількість: ${qty}`,
-        `Доставка: ${address}`,
+        `Кількість: ${qty || "уточнити телефоном"}`,
+        `Доставка: ${address || form.region}`,
         form.details.trim(),
       ].filter(Boolean).join("\n");
       const ok = await onSubmit({
@@ -233,33 +240,42 @@ export function MaterialsRequestForm({ onSubmit, user, initial, lang, cities }) 
   return (
     <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
       <Field label="Матеріал">
-        <select value={form.material} onChange={setMaterial} style={inputStyle}>
+        <select required value={form.material} onChange={setMaterial} style={inputStyle}>
+          <option disabled value="">Оберіть матеріал</option>
           {MATERIALS.map((m) => <option key={m.id} value={m.id}>{m.name[lang] || m.name.uk}</option>)}
         </select>
       </Field>
-      <Field label="Стан">
+      {material?.cond.length > 1 && <Field label="Стан">
         <select value={form.cond} onChange={set("cond")} style={inputStyle}>
           {material.cond.map((c) => <option key={c} value={c}>{COND[c][lang] || COND[c].uk}</option>)}
         </select>
-      </Field>
-      <Field label="Кількість">
-        <input required maxLength={60} value={form.qty} onChange={set("qty")} placeholder={material.group === "bulk" ? "Наприклад, 20 тонн" : "Наприклад, 12 штук"} style={inputStyle} />
-      </Field>
+      </Field>}
       <Field label="Місто">
-        <select value={form.region} onChange={set("region")} style={inputStyle}>
+        <select value={form.region} onChange={(event) => { const region = event.target.value; setForm((cur) => ({ ...cur, region, address: "" })); setError(""); }} style={inputStyle}>
           {cities.map((c) => <option key={c}>{c}</option>)}
           <option>Інше</option>
         </select>
       </Field>
-      <Field label="Адреса доставки">
-        <input required maxLength={140} value={form.address} onChange={set("address")} placeholder="Вулиця, район або населений пункт" style={inputStyle} />
-      </Field>
       <Field label="Телефон">
         <input type="tel" autoComplete="tel" required maxLength={32} value={form.phone} onChange={set("phone")} placeholder="+380…" style={inputStyle} />
       </Field>
-      <Field label="Розміри, марка, побажання (необов’язково)">
-        <textarea rows={2} maxLength={200} value={form.details} onChange={set("details")} style={{ ...inputStyle, resize: "vertical" }} />
-      </Field>
+      {form.region === "Інше" && <Field label="Населений пункт і район">
+        <input required maxLength={140} value={form.address} onChange={set("address")} placeholder="Місто або село" style={inputStyle} />
+      </Field>}
+      <details>
+        <summary style={{ cursor: "pointer", padding: "10px 0" }}>Кількість, адреса та деталі (необов’язково)</summary>
+        <div style={{ display: "grid", gap: 12 }}>
+          <Field label="Кількість">
+            <input maxLength={60} value={form.qty} onChange={set("qty")} placeholder={material?.group === "bulk" ? "Наприклад, 20 тонн" : "Наприклад, 12 штук"} style={inputStyle} />
+          </Field>
+          {form.region !== "Інше" && <Field label="Адреса доставки">
+            <input maxLength={140} value={form.address} onChange={set("address")} placeholder="Вулиця, район або населений пункт" style={inputStyle} />
+          </Field>}
+          <Field label="Розміри, марка, побажання (необов’язково)">
+            <textarea rows={2} maxLength={200} value={form.details} onChange={set("details")} style={{ ...inputStyle, resize: "vertical" }} />
+          </Field>
+        </div>
+      </details>
       {!user && <input aria-hidden="true" name="hp_chk" tabIndex={-1} autoComplete="off" value={form.hp} onChange={set("hp")} style={{ position: "absolute", left: "-9999px", width: 1 }} />}
       {error && <div role="alert"><ErrorText>{error}</ErrorText></div>}
       <button className="btn-premium-hover" type="submit" disabled={submitting} style={primaryBtn}>
