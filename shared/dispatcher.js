@@ -4,7 +4,7 @@ export function replyLanguage(text, fallback = "uk") {
   const cyr = /[а-яіїєґ]/iu.test(text);
   if (!cyr) return /[a-z]/i.test(text) ? "en" : fallback;
   if (/[іїєґ]/iu.test(text)) return "uk";
-  if (/[ыэёъ]/iu.test(text) || /\b(?:the|please)\b|сколько|скока|скок|извините|расскажи|где|нужно|нужен|нужна|нужны|подойд|хочу сдать|ворота|работы|в наличии|экскаватор|погрузчик|блоков|подскаж|заказ|размер|что лучше/iu.test(text)) return "ru";
+  if (/[ыэёъ]/iu.test(text) || /\b(?:the|please)\b|сколько|скока|скок|извините|расскажи|где|как\s+приготовить|как\s+сделать|что\s+такое|нужно|нужен|нужна|нужны|подойд|хочу сдать|ворота|работы|в наличии|экскаватор|погрузчик|блоков|подскаж|заказ|размер|что лучше/iu.test(text)) return "ru";
   return fallback;
 }
 
@@ -81,7 +81,7 @@ const GUIDES = [
     "Манипулятор может привезти и разгрузить плиты одной машиной. Владелец проверит вес одной плиты, общий вес и грузовую таблицу на фактическом вылете. Сколько весит одна плита?",
     "A truck-mounted loader crane can transport and unload the slabs. The owner must check the weight per slab, total payload and capacity at the working radius. How heavy is each slab?"
   ]],
-  [/(?:відмін|відрізн|отлич|разниц|difference|compare).{0,45}(?:самоскид|самосвал|dump truck).{0,30}(?:екскават|экскават|excavator)|(?:відмін|відрізн|отлич|разниц|difference|compare).{0,45}(?:екскават|экскават|excavator).{0,30}(?:самоскид|самосвал|dump truck)/iu, ["Екскаватор", "Самоскид"], [
+  [/(?:відмін|відрізн|різниц|отлич|разниц|difference|compare).{0,45}(?:самоскид|самосвал|dump truck).{0,30}(?:екскават|экскават|excavator)|(?:відмін|відрізн|різниц|отлич|разниц|difference|compare).{0,45}(?:екскават|экскават|excavator).{0,30}(?:самоскид|самосвал|dump truck)/iu, ["Екскаватор", "Самоскид"], [
     "Екскаватор копає й завантажує, самоскид перевозить. Для котловану з вивезенням зазвичай потрібні обидва. У вас уже є чим завантажувати машину?",
     "Экскаватор копает и загружает, самосвал перевозит грунт. Для котлована с вывозом обычно нужны оба. На объекте уже есть чем загружать?",
     "An excavator digs and loads; a dump truck carries the spoil. Digging with haulage usually needs both. Is loading equipment already available on site?"
