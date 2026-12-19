@@ -5414,6 +5414,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
   useEffect(() => { if (open) aiEvent("ai_chat_open"); }, [open]);
   const [showAllJobs, setShowAllJobs] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState("");
+  const [dictationPreview, setDictationPreview] = useState("");
   const [voiceOn, setVoiceOn] = useState(false);
   const voiceEnabled = useRef(false);
   const micSession = useRef(null);
@@ -5474,7 +5475,8 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
     }
     voiceSession.current?.cancel();
     micSession.current = startChatDictation(window, dialogLanguage, setVoiceStatus,
-      (text) => setInput((draft) => [draft.trim(), text].filter(Boolean).join(" ")));
+      (text) => setInput((draft) => [draft.trim(), text].filter(Boolean).join(" ")),
+      setDictationPreview);
     if (!micSession.current) chatInputRef.current?.focus();
   };
 
@@ -5952,6 +5954,10 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
           </div>
           {voiceStatus && <p className="ai-voice-status" role="status" aria-live="polite">
             {voiceStatusText(voiceStatus, dialogLanguage)}
+          </p>}
+          {listening && dictationPreview && <p className="ai-dictation-preview">
+            {dialogLanguage === "ru" ? "Черновик: " : dialogLanguage === "en" ? "Draft: " : "Чернетка: "}
+            {dictationPreview}
           </p>}
           <div className="ai-panel-input">
             <button type="button"

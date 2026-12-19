@@ -93,3 +93,42 @@ test("voice events stay in the draft/rendering layer, not the form submission",(
   assert.match(s,/className="ai-voice-status" role="status"/);
   assert.doesNotMatch(s.slice(s.indexOf("function AiAssistant(")),/speechSupported &&/);
 });
+
+test("interim words appear before the final text and are replaced, never appended twice", () => {
+  const f = fixture(), preview = [];
+  const session = startChatDictation(f.browser, "ru", f.status, f.update, t => preview.push(t));
+  const recognition = f.mic();
+  const result = (transcript, isFinal = false) => ({isFinal, 0:{transcript}});
+  assert.equal(recognition.interimResults, true);
+  recognition.onstart();
+  recognition.onresult({resultIndex:0, results:[result("Нужен"), result("экскаватор")]});
+  recognition.onresult({resultIndex:1, results:[result("Нужен"), result("мини-экскаватор")]});
+  assert.deepEqual(preview, ["Нужен экскаватор", "Нужен мини-экскаватор"]);
+  assert.deepEqual(f.drafts, []);
+  session.stop();
+  recognition.onresult({resultIndex:0, results:[result("Нужен мини-экскаватор.", true)]});
+  assert.deepEqual(f.drafts, ["Нужен мини-экскаватор."]);
+  assert.equal(preview.at(-1), "");
+  assert.equal(f.states.at(-1), "mic-ready");
+});
+
+test("withdrawn, cancelled, and unconfirmed hypotheses never change the editable draft", () => {
+  for (const end of ["withdraw", "cancel", "end", "error", "timeout"]) {
+    const f = fixture(), preview = [];
+    const session = startChatDictation(f.browser, "uk", f.status, f.update, t => preview.push(t));
+    const recognition = f.mic();
+    recognition.onstart();
+    const late = recognition.onresult;
+    late({results:[{isFinal:false,0:{transcript:"Грунт"}}]});
+    if (end === "withdraw") late({results:[]});
+    if (end === "cancel") session.cancel();
+    if (end === "end") recognition.onend();
+    if (end === "error") recognition.onerror({error:"network"});
+    if (end === "timeout") f.tick();
+    if (end !== "withdraw") late({results:[{isFinal:true,0:{transcript:"ignored"}}]});
+    assert.deepEqual(preview, ["Грунт", ""], end);
+    assert.deepEqual(f.drafts, [], end);
+  }
+  const source = readFileSync(new URL("../src/EquipmentMarketplace.jsx",import.meta.url),"utf8");
+  assert.match(source, /listening && dictationPreview && <p className="ai-dictation-preview"/);
+});
