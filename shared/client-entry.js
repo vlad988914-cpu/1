@@ -46,12 +46,50 @@ export function sameExcavation(previous, next) {
   return !!left && left === family(next || "") && !/(?:інша|інший|другая|другой|another|instead|замість|вместо)/iu.test(next || "");
 }
 
+// Collect only explicit linear measurements from the current excavation.
+export function excavationDimensions(text) {
+  let dims = {};
+  const number = String.raw`\d+(?:[.,]\d+)?`;
+  const unit = String.raw`(мм|см|mm|cm|метр(?:а|ів|ов|и|ы)?|metres?|meters?|[мm])(?![\p{L}\d²³])`;
+  const pair = new RegExp(String.raw`(?:^|[\s,:])(${number})\s*(м|m)?\s*(?:[хx×*]|на|by)\s*(${number})\s*${unit}`,"giu");
+  const labelled = new RegExp(String.raw`(?:^|[^\p{L}])(довжин[ау]|длин[ау]|length|ширин[ау]|width|глибин[ау]|глубин[ау]|depth)\s*[:=]?\s*(${number})\s*${unit}`,"giu");
+  const value = (n,u) => n + " " + (/^(см|cm|мм|mm)$/iu.test(u) ? u : "м");
+  for (const part of text.split(". ")) {
+    if (family(part)) dims = {};
+    // The draft includes the last calculated dimensions after the user's text.
+    const computed = part.match(/· (\d+(?:\.\d+)?) × (\d+(?:\.\d+)?) × (\d+(?:\.\d+)?) м = /u);
+    if (computed) {
+      dims = {length: computed[1]+" м", width: computed[2]+" м", depth: computed[3]+" м"};
+      continue;
+    }
+    for (const m of part.matchAll(pair)) {
+      if (/\d\s*(?:[хx×*]|на|by)\s*$/iu.test(part.slice(0,m.index))) continue;
+      dims.length=value(m[1],m[2] || m[4]);
+      dims.width=value(m[3],m[4]);
+    }
+    for (const [,label,n,u] of part.matchAll(labelled)) {
+      const key = /^(гл|depth)/iu.test(label) ? "depth" : /^(ш|width)/iu.test(label) ? "width" : "length";
+      dims[key]=value(n,u);
+    }
+  }
+  return dims;
+}
+
 // Measurements alone can refine the last excavation without asking the client
 // to repeat its name. Require explicit labels; other text is left unchanged.
 export function excavationVolumeInput(previous, next) {
   if (family(next) || !family(previous || "")) return next;
+  const prefix = family(previous) === "trench" ? "Траншея. " : "Котлован. ";
+  if (!/(?:інша|інший|другая|другой|another|instead|замість|вместо|кран|фундамент|басейн|бассейн|дорог|труб|колодяз|колодец)/iu.test(next)) {
+    const update = excavationDimensions(next);
+    const repeat = /^(?:а\s+)?(?:(?:скільки|сколько)\s+куб\p{L}*|(?:який|какой)\s+об[’'ъʼ]?[еєё]м)(?:\s+[гґ]рунт[ау])?[?!. ]*$/iu.test(next.trim());
+    if (repeat || Object.keys(update).length) {
+      const {length,width,depth} = {...excavationDimensions(previous), ...update};
+      if (length && width && depth) return prefix + `length ${length} width ${width} depth ${depth}`;
+    }
+  }
   // A dictated triple is meaningful only after a pit/trench and with explicit metres.
   const triple = /^\s*\d+(?:[.,]\d+)?(?:\s*(?:[xх×*]|на)\s*\d+(?:[.,]\d+)?){2}\s*(?:м|m|метр(?:а|ов|ів|и)?)\.?\s*$/iu.test(next);
   if (!triple && (!/(?:довжина|длина|length)/iu.test(next) || !/(?:ширина|width)/iu.test(next) || !/(?:глибина|глубина|depth)/iu.test(next))) return next;
-  return (family(previous) === "trench" ? "Траншея. " : "Котлован. ") + next;
+  return prefix + next;
 }

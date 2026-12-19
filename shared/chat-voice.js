@@ -86,7 +86,8 @@ export function startChatDictation(browser, language, onStatus, onText, onPrevie
       wait(6500);
       try { engine.stop(); } catch { finish("mic-stopped", true); }
     },
-    cancel: () => finish(null, !final),
+    // Send may cancel after stop() but before WebKit releases the audio session.
+    cancel: () => finish(null, true),
     isActive: () => active,
   };
 }

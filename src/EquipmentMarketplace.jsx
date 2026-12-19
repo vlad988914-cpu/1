@@ -1,3 +1,4 @@
+import { orderTurn } from "../shared/order-memory.js";
 import { consult, nextQuestion } from "../shared/consultation.js";
 import { AdConsent, AdOutcomes, currentClick, enabled as adOutcomesEnabled } from "./AdOutcomes.jsx";
 import { trackLead, trackSignup, trackCall } from "./track.js";
@@ -5582,8 +5583,27 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
         emit(support?.urgent ? support.text : faq.text, { options: ["Інша задача"] });
         return;
       }
+      if ((!isChip || (ctx.order && quoteAsked)) && !intent && !support && !faq && !["outside","earth","unit"].includes(flow)) {
+        const turn = orderTurn(matchingText, ctx, language);
+        if (turn) {
+          setCtx(turn.ctx);
+          const firstType = turn.ctx.types[0];
+          const matches = firstType && firstType !== ctx.types[0]
+            ? listings?.filter(l => l.available && l.type === firstType && (!turn.ctx.region || l.region === turn.ctx.region)).slice(0, 2)
+            : undefined;
+          emit(turn.reply, {
+            intent: turn.ready ? "request" : undefined,
+            matchedListings: matches,
+            options: firstType ? ["Показати ще варіанти", "Інша задача"] : ["Інша задача"],
+          });
+          return;
+        }
+      }
       if (!isChip && !intent && !support && !faq && !quoteAsked && !material && !requestsAvailability(matchingText) && !["outside","earth","unit"].includes(flow)) {
-        const quick = consult(matchingText, ctx, language);
+        const newDig = ctx.order && /котлован|транше/iu.test(matchingText);
+        const digContext = newDig && /екскаватор/iu.test(ctx.types[0])
+          ? { types: ctx.types, text: ctx.text, region: ctx.region } : { types: [], text: "" };
+        const quick = consult(matchingText, newDig ? digContext : ctx, language);
         if (quick) {
           setCtx(quick.ctx);
           const matches = listings?.filter(l => l.available && l.type === quick.ctx.types[0] && (!quick.ctx.region || l.region === quick.ctx.region)).slice(0, 2);
