@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { supabase } from "./supabaseClient";
 import { PageShell, Plate, Label, badgeStyle, miniBtn, ErrorText, Field, primaryBtn, smallBtn, selectStyle, inputStyle, Modal, RoleTag, lgGlass } from "./ui.jsx";
 import { asksPrice, ownerQuote, safeReply, pitVolume, answerFromKnowledge, FALLBACK_ANSWER, JOB_PILLS, HELPER_PILLS } from "../shared/workKnowledge.js";
+import { replyLanguage, dispatcherRegion, materialDetails, jobAdvice, requestsAvailability, availabilityText } from "../shared/dispatcher.js";
 import { ClientCabinet, OwnerCabinet, NotificationsPanel, BookingForm, AvailabilityCalendar } from "./cabinets.jsx";
 import { WantedBoard, RespondForm } from "./wanted.jsx";
 import { ListingReviews } from "./reviews.jsx";
@@ -4466,6 +4467,7 @@ export default function EquipmentMarketplace() {
         onRegisterEquipment={() => { if (!user) setRole("owner"); openAddListing(); }}
         user={user}
         t={t}
+        lang={lang}
         listings={listings}
         open={aiOpen}
         setOpen={setAiOpen}
@@ -5373,48 +5375,10 @@ async function callAssistantApi(messages) {
   return JSON.parse(start >= 0 && end > start ? clean.slice(start, end + 1) : clean);
 }
 
-const REGION_ALIASES = {
-  "Київ": ["київ", "києв", "киев"],
-  "Харків": ["харків", "харьков"],
-  "Дніпро": ["дніпро", "днепр"],
-  "Одеса": ["одес"],
-  "Львів": ["львів", "львов"],
-  "Запоріжжя": ["запоріжж", "запорож"],
-  "Вінниця": ["вінниц", "винниц"],
-  "Житомир": ["житомир"],
-  "Івано-Франківськ": ["івано-франків", "ивано-франков"],
-  "Кропивницький": ["кропивниц"],
-  "Луцьк": ["луцьк", "луцк"],
-  "Миколаїв": ["миколаїв", "миколає", "николаев"],
-  "Полтава": ["полтав"],
-  "Рівне": ["рівне", "ровно"],
-  "Суми": ["суми", "сумы"],
-  "Тернопіль": ["тернопіл"],
-  "Ужгород": ["ужгород"],
-  "Хмельницький": ["хмельниц"],
-  "Черкаси": ["черкас"],
-  "Чернігів": ["чернігів", "чернигов"],
-  "Чернівці": ["чернівц", "черновц"],
-  "Мукачево": ["мукачев"],
-};
-
-function detectRegion(q) {
-  for (const [name, aliases] of Object.entries(REGION_ALIASES)) {
-    if (aliases.some((a) => q.includes(a))) return name;
-  }
-  return null;
-}
-
-function detectBudget(q) {
-  const m = q.match(/(\d[\d\s]{2,})\s*(грн|₴|гривень|гривні|uah)/);
-  return m ? Number(m[1].replace(/\s/g, "")) : null;
-}
-
-// Локальний режим: працює без ШІ-сервера — відповідає з бази знань (shared/workKnowledge.js)
+// The local guide is also used when the model is unavailable.
 function localAssistantReply(text, ctx) {
-  const q = text.toLowerCase();
   const kb = answerFromKnowledge(text, ctx) || FALLBACK_ANSWER;
-  return { ...kb, region: detectRegion(q), budget: detectBudget(q), comment: text.slice(0, 140) };
+  return { ...kb, region: dispatcherRegion(text), budget: null, comment: text.slice(0, 240) };
 }
 
 // Розділи відповіді (від ШІ чи з бази): залишаємо лише коректні
@@ -5450,12 +5414,12 @@ function assistantIntent(raw) {
   const machine = /техн[іи]к|машин|екскават|экскават|кран|каток|самоскид|самосвал|бульдозер|навантажувач|погрузчик|трактор|equipment|excavator/.test(q);
   const owner = (machine && /сдать|здати|сдаю|здаю/.test(q)) || /(?:зда[тюм]|сда[тюм]).{0,35}(?:оренд|аренд|техн)|власник техніки|владелец техники|розмістити оголошення|разместить объявление|rent out/.test(q) ||
     (machine && /зберег|сохран|зареє|зарегистр|зарегестр|реєстр|регистр|додати|добавить|розміст|размест|register|list my|save my/.test(q));
-  const request = /заявк|замовити|заказать|оформити замовлення|оформить заказ|орендувати|арендовать|взяти в оренду|взять в аренду|book equipment|request a quote|rent an? |create request/.test(q) ||
-    (machine && /потріб|нужен|нужна|нужны|треба|шукаю|ищу|хочу нанять|i need/.test(q));
+  // "I need an excavator" is a request for advice, not a command to open a form.
+  const request = /(?:створити|залишити|оформити|подати|создать|оставить|оформить|подать)\s+заявк|оформити замовлення|оформить заказ|submit (?:a |the )?request|create (?:a |the )?request|open (?:the )?(?:request )?form/i.test(q);
   return owner === request ? null : owner ? "owner" : "request";
 }
 
-function AiAssistant({ onRegisterEquipment, user, onPrefillRequest, onViewListing, listings, t, open, setOpen }) {
+function AiAssistant({ onRegisterEquipment, lang, user, onPrefillRequest, onViewListing, listings, t, open, setOpen }) {
   const [messages, setMessages] = useState([
     { role: "assistant", text: typeof window !== "undefined" && new URLSearchParams(window.location.search).get("assistant") === "materials"
       ? "Який матеріал потрібен і куди доставити? Наприклад, 10 тонн піску в Миколаїв. Ціну розрахує Володимир."
@@ -5464,6 +5428,7 @@ function AiAssistant({ onRegisterEquipment, user, onPrefillRequest, onViewListin
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [ctx, setCtx] = useState({ types: [], jobTitle: "", text: "", region: null });
+  const [dialogLanguage, setDialogLanguage] = useState(lang || "uk");
   useEffect(() => { if (open) aiEvent("ai_chat_open"); }, [open]);
   const [showAllJobs, setShowAllJobs] = useState(false);
   const [listening, setListening] = useState(false);
@@ -5481,7 +5446,7 @@ function AiAssistant({ onRegisterEquipment, user, onPrefillRequest, onViewListin
     if (!speechSupported) return;
     const SpeechRecognitionApi = window.SpeechRecognition || window.webkitSpeechRecognition;
     const recognition = new SpeechRecognitionApi();
-    recognition.lang = "uk-UA";
+    recognition.lang = {uk:"uk-UA",ru:"ru-RU",en:"en-US"}[dialogLanguage] || "uk-UA";
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
     recognition.onresult = (e) => setInput(e.results[0][0].transcript);
@@ -5494,7 +5459,7 @@ function AiAssistant({ onRegisterEquipment, user, onPrefillRequest, onViewListin
       recognition.onend = null;
       recognition.onerror = null;
     };
-  }, [speechSupported]);
+  }, [speechSupported, dialogLanguage]);
 
   // Stop any speech when the panel closes or the widget unmounts
   useEffect(() => {
@@ -5521,11 +5486,11 @@ function AiAssistant({ onRegisterEquipment, user, onPrefillRequest, onViewListin
     }
   };
 
-  const speak = (text) => {
+  const speak = (text, language = dialogLanguage) => {
     if (!voiceOn || typeof window === "undefined" || !window.speechSynthesis || !text) return;
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = "uk-UA";
+    utter.lang = {uk:"uk-UA",ru:"ru-RU",en:"en-US"}[language] || "uk-UA";
     window.speechSynthesis.speak(utter);
   };
 
@@ -5535,8 +5500,8 @@ function AiAssistant({ onRegisterEquipment, user, onPrefillRequest, onViewListin
     setOpen(false);
     const bundle = ctx.types.length > 1 ? " Потрібен комплект: " + ctx.types.join(", ") : "";
     onPrefillRequest(ctx.text || ctx.types.length ? {
-      type: ctx.types[0], region: ctx.region, budget: null, material: ctx.material, condition: ctx.condition,
-      comment: [ctx.jobTitle, ctx.text].filter(Boolean).join(". ").slice(0, 300) + bundle,
+      type: ctx.types[0], region: ctx.region, budget: null, material: ctx.material, condition: ctx.condition, quantity: ctx.quantity,
+      comment: [ctx.jobTitle, ctx.text].filter(Boolean).join(". ").slice(0, Math.max(0, 280 - bundle.length)) + bundle,
     } : null);
   };
 
@@ -5547,6 +5512,11 @@ function AiAssistant({ onRegisterEquipment, user, onPrefillRequest, onViewListin
     setMessages(nextMessages);
     setInput("");
     setLoading(true);
+    const isChip = typeof override === "string";
+    const language = isChip ? dialogLanguage : replyLanguage(text, dialogLanguage);
+    if (!isChip) setDialogLanguage(language);
+    const localized = (uk, ru, en) => ({ uk, ru, en })[language] || uk;
+    const emit = (reply, extras = {}) => { addAssistant({ text: reply, ...extras }); speak(reply, language); };
 
     try {
       // --- команди інтерфейсу (без звернення до ШІ) ---
@@ -5567,65 +5537,116 @@ function AiAssistant({ onRegisterEquipment, user, onPrefillRequest, onViewListin
         return;
       }
 
-      const region = detectRegion(text.toLowerCase()) || ctx.region;
-      const material = /щеб|гравій|gravel/i.test(text) ? (/б\/?у|вторин/i.test(text) ? "rubble" : "gravel")
-        : /піс[ок]|пес[ок]|sand/i.test(text) ? "sand" : /фбс|фундаментн.*блок/i.test(text) ? "blocks"
-        : /дорожн.*плит/i.test(text) ? "road" : /плит.*перекр/i.test(text) ? "slab" : null;
-      const volume = pitVolume(text);
-      if ((material && !/вивез|вывез|копа|навантаж|погруз/i.test(text)) || /^Будматеріали$/i.test(text)) {
-        const item = MATERIALS.find(m => m.id === material);
-        const condition = item?.cond.includes("used") && /б\/?у/i.test(text) ? "used" : item?.cond[0];
-        setCtx({ types: [], text, region, material: material || "choose", condition });
-        addAssistant({ text: (item ? item.name.uk + ". " : "") + "У заявці перевірте матеріал, місто й телефон. Ціну з доставкою розрахує Володимир.",
-          options: ["Створити заявку", "Інша задача"] });
-        return;
-      }
-      if (volume) {
-        const reply = "Прямокутний об’єм без укосів і розпушення: " + volume + ". Перед копанням перевірте підземні комунікації. Чи потрібне вивезення ґрунту? Вартість розрахує Володимир.";
-        setCtx({types:["Екскаватор"], region, text:text + " · " + volume});
-        addAssistant({text:reply, options:["Потрібне вивезення ґрунту","Створити заявку","Інша задача"]});
-        return;
-      }
-      if (ctx.text?.includes("м³") && /^(потрібне вивезення|так|да|вывозить|вивозити)/i.test(text)) {
-        setCtx({...ctx, types:["Екскаватор","Самоскид"], text:ctx.text + ". Вивезення ґрунту. " + text});
-        addAssistant({text:"Додав вивезення ґрунту самоскидом. Вкажіть відстань та адресу в заявці. Вартість погодить Володимир.", options:["Створити заявку","Інша задача"]});
-        return;
-      }
+      const region = dispatcherRegion(text) || ctx.region;
       const intent = assistantIntent(text);
-      if (intent === "owner" || (intent === "request" && !asksPrice(text))) {
-        if (intent === "request") {
-          const parsed = localAssistantReply(text, ctx);
-          const type = [parsed.type, ...(parsed.types || [])].find(v => TYPES.includes(v));
-          const generic = /^(створити|залишити|оформити|создать|оставить|оформить) заявку[.!]?$/i.test(text);
-          if (!generic) setCtx(prev => ({
-            types: type ? [type] : prev.types,
-            region: parsed.region || prev.region,
-            jobTitle: "",
-            text: [type ? "" : prev.text, text].filter(Boolean).join(" ").slice(-300),
-          }));
-        } else {
-          setCtx({ types: [], region: null, jobTitle: "", text: "" });
+      const materialMode = !!ctx.material || (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("assistant") === "materials");
+      const material = materialDetails(text, materialMode);
+      const availability = requestsAvailability(text);
+      const quoteAsked = asksPrice(text) || /реквізит|реквизит|прийми оплат|прими оплат|підпиши договір|подпиши договор|payment details|sign the contract/i.test(text);
+      const quote = localized(
+        "Вартість розрахує особисто Володимир.",
+        "Стоимость рассчитает лично Владимир.",
+        "Vladimir handles pricing personally."
+      );
+      const availabilityNote = availability ? " " + availabilityText[language] : "";
+      const availableOptions = ["Створити заявку", "Інша задача"];
+      if (intent === "owner") {
+        setCtx({ types: [], region: null, jobTitle: "", text: "" });
+        emit(localized(
+          "Натисніть «Зареєструвати техніку». Після входу в обліковий запис власника ви зможете додати машину до каталогу.",
+          "Нажмите «Зарегистрировать технику». После входа в аккаунт владельца сможете добавить машину в каталог.",
+          "Choose “Register equipment.” After signing in as an owner, you can add the machine to the catalogue."
+        ), { intent: "owner" });
+        return;
+      }
+      if (material) {
+        const item = MATERIALS.find(m => m.id === material.material);
+        const name = item?.name[language] || item?.name.uk;
+        const place = region && QUOTE_CITIES.includes(region) ? region : null;
+        setCtx({ ...material, types: [], text, region: place });
+        emit((name ? name + ". " : "") + localized(
+          "Перевірте матеріал, місто й кількість у формі. Вартість з доставкою розрахує Володимир.",
+          "Проверьте материал, город и количество в форме. Стоимость с доставкой рассчитает Владимир.",
+          "Review the material, city and quantity in the form. Vladimir will calculate the delivered price."
+        ) + availabilityNote, { options: availableOptions, intent: intent === "request" ? "request" : undefined });
+        return;
+      }
+      const volume = pitVolume(text);
+      if (volume) {
+        const haul = /(?:вив[оі]з|вивез|вывоз|вывез|haul)/iu.test(text) && !/(?:без|не потріб\p{L}*|не нужен)\s+(?:вив[оі]з|вывоз)/iu.test(text);
+        const explicitNoHaul = /(?:без|не потріб\p{L}*|не нужен)\s+(?:вив[оі]з|вывоз)/iu.test(text);
+        const narrow = /міні.?екскават|мини.?экскават|mini.excavator/i.test(text);
+        const type = narrow ? "Міні-екскаватор" : "Екскаватор";
+        const tail = haul
+          ? localized("Для вивезення додайте самоскид. Яка відстань до місця вивантаження?", "Для вывоза добавьте самосвал. Как далеко место разгрузки?", "Add a dump truck for haulage. How far is the unloading site?")
+          : explicitNoHaul ? "" : localized(" Чи потрібно вивозити ґрунт?", " Нужен ли вывоз грунта?", " Should the soil be hauled away?");
+        const reply = localized("Прямокутний об’єм без укосів і розпушення: ", "Прямоугольный объём без откосов и разрыхления: ", "Rectangular volume before slopes and bulking: ")
+          + volume + ". " + localized("Перед копанням перевірте підземні комунікації.", "До копки проверьте подземные коммуникации.", "Check for underground utilities before digging.") + " " + tail;
+        setCtx({ types: haul ? [type, "Самоскид"] : [type], region, text: text + " · " + volume, volume: true, haul });
+        emit(reply.trim() + (quoteAsked ? " " + quote : "") + availabilityNote, { options: haul || explicitNoHaul ? availableOptions : ["Потрібне вивезення ґрунту", ...availableOptions] });
+        return;
+      }
+      if (ctx.volume && (/^(потрібне вивезення|так|да|вывозить|вивозити|yes)/i.test(text) || (ctx.haul && /(?:на|до|distance|відстань)\s*\d/i.test(text)))) {
+        const types = [...new Set([...ctx.types, "Самоскид"])];
+        setCtx({ ...ctx, types, region, haul: true, text: ctx.text + ". " + text });
+        emit(localized(
+          "Вивезення самоскидом і ваші уточнення додано в чернетку заявки.",
+          "Вывоз самосвалом и ваши уточнения добавлены в черновик заявки.",
+          "Haulage by dump truck and your details are in the draft request."
+        ) + availabilityNote, { options: availableOptions, intent: intent === "request" ? "request" : undefined });
+        return;
+      }
+      const exactOrder = /^(?:(?:створити|залишити|оформити|создать|оставить|оформить) заявку|submit (?:a |the )?request|open (?:the )?(?:request )?form)[.!?]?$/iu.test(text);
+      if (exactOrder) {
+        emit(localized("Відкрийте форму й перевірте дані перед надсиланням.", "Откройте форму и проверьте данные перед отправкой.", "Open the form and review the details before submitting."), { intent: "request" });
+        return;
+      }
+      const advice = !isChip || /знести|дорога|вивезти|розбити|залити/i.test(text) ? jobAdvice(text, language) : null;
+      const local = localAssistantReply(text, ctx);
+      const detailsRequested = /як[аи] технік|что подойд|що підход|яке обладн|що краще|что лучше|які роботи|what (?:equipment|machine)|which (?:machine|equipment)/iu.test(text);
+      if (quoteAsked && !detailsRequested) {
+        const types = ctx.types.length ? ctx.types : advice?.types.length ? advice.types : local.types || (local.type ? [local.type] : []);
+        setCtx({ ...ctx, region, types, text: [ctx.text, isChip ? "" : text].filter(Boolean).join(". ").slice(0, 260) });
+        emit(quote + " " + localized(
+          "Вкажіть завдання та місце робіт у заявці.",
+          "Укажите задачу и место работ в заявке.",
+          "Add the job and location to the request."
+        ) + availabilityNote, { options: availableOptions, intent: "request" });
+        return;
+      }
+      if (advice) {
+        const types = advice.types;
+        setCtx({ types, region, text, jobTitle: "" });
+        emit(advice.reply + (quoteAsked ? " " + quote : "") + availabilityNote,
+          { options: availableOptions, intent: intent === "request" ? "request" : undefined });
+        return;
+      }
+      if (availability || intent === "request") {
+        const types = local.types || (local.type ? [local.type] : ctx.types);
+        setCtx({ ...ctx, types, region, text });
+        emit(availability ? availabilityText[language] : localized(
+          "Відкрийте форму, перевірте задачу й додайте контакт. Диспетчер уточнить, яка техніка підійде.",
+          "Откройте форму, проверьте задачу и добавьте контакт. Диспетчер уточнит, какая техника подойдёт.",
+          "Open the form, check the job details and add your contact. The dispatcher will help select equipment."
+        ), { options: availableOptions, intent: "request" });
+        return;
+      }
+      // The curated local guide can mention cost factors without quoting a price.
+      // For free-form upstream responses keep the strict existing no-price filter.
+      let parsed = local;
+      if (local.reply === FALLBACK_ANSWER.reply || (!isChip && language !== "uk")) {
+        try {
+          parsed = safeReply(await callAssistantApi(nextMessages), text);
+        } catch {
+          if (language !== "uk" || local.reply === FALLBACK_ANSWER.reply) {
+            parsed = { ...FALLBACK_ANSWER, reply: localized(
+              "Я допомагаю з будівельними роботами, орендою техніки й матеріалами. Опишіть задачу або оберіть вид робіт.",
+              "Я помогаю со строительными работами, арендой техники и материалами. Опишите задачу или выберите вид работ.",
+              "I can help with construction work, equipment hire and materials. Please describe the job or choose a work category."
+            ) };
+          }
         }
-        addAssistant({ text: t(intent === "owner" ? "ai_owner_help" : "ai_request_help"), intent });
-        return;
       }
-      if (asksPrice(text)) {
-        const match = localAssistantReply(text, ctx);
-        setCtx({...ctx, region, types: ctx.types.length ? ctx.types : match.types || (match.type ? [match.type] : []),
-          text: [ctx.text, text === "Скільки це коштує?" ? "" : text].filter(Boolean).join(". ").slice(-280)});
-        const quote = ownerQuote(text);
-        addAssistant({text:quote.reply, options:quote.options});
-        speak(quote.reply);
-        return;
-      }
-      // --- відповідь: ШІ-сервер, а якщо його немає — локальна база знань ---
-      let parsed;
-      try {
-        parsed = await callAssistantApi(nextMessages);
-      } catch (apiErr) {
-        parsed = localAssistantReply(text, ctx);
-      }
-      parsed = safeReply(parsed, text);
       const replyText = parsed.reply || "Готово.";
 
       const typesFromReply = Array.isArray(parsed.types) ? parsed.types.filter((x) => TYPES.includes(x)) : [];
@@ -5634,8 +5655,8 @@ function AiAssistant({ onRegisterEquipment, user, onPrefillRequest, onViewListin
       // Контекст задачі оновлюємо лише відповіддю про конкретну роботу. Відповіді про ціну чи
       // порівняння техніки не затирають уже підібраний комплект.
       const isJobAnswer = !!parsed.jobId || typesFromReply.length > 0;
-      if (isJobAnswer) setCtx({ types: allTypes, jobTitle: parsed.jobTitle || "", text, region: parsed.region || region });
-      else if (allTypes.length && !ctx.types.length) setCtx({ types: allTypes, jobTitle: "", text, region: parsed.region || null });
+      if (isJobAnswer) setCtx({ types: allTypes, jobTitle: parsed.jobTitle || "", text, region: region || parsed.region });
+      else if (allTypes.length && !ctx.types.length) setCtx({ types: allTypes, jobTitle: "", text, region: region || parsed.region || null });
 
       // Ground the recommendation in real inventory: show listings that fit,
       // same-region matches first.
@@ -5658,7 +5679,7 @@ function AiAssistant({ onRegisterEquipment, user, onPrefillRequest, onViewListin
         ? {
             type: mainType,
             types: allTypes,
-            region: parsed.region,
+            region: region || parsed.region,
             budget: parsed.budget,
             comment: ((parsed.jobTitle ? parsed.jobTitle + ". " : "") + (parsed.comment || text)).slice(0, 300) + bundleNote,
           }
@@ -5672,7 +5693,7 @@ function AiAssistant({ onRegisterEquipment, user, onPrefillRequest, onViewListin
         matchedListings,
         showFollowUp: true,
       });
-      speak(replyText);
+      speak(replyText, language);
     } catch (err) {
       const errText = "Вибачте, не вдалося обробити запит. Спробуйте ще раз або скористайтесь звичайною формою заявки.";
       addAssistant({ text: errText });
