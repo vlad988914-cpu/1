@@ -17,10 +17,15 @@ export function recognitionStatus(error) {
   }
 }
 
-export function startChatDictation(browser, language, onStatus, onText) {
+export function startChatDictation(browser, language, onStatus, onText, onPreview) {
   const Recognizer = browser?.SpeechRecognition || browser?.webkitSpeechRecognition;
   if (!Recognizer) { onStatus("mic-unsupported"); return null; }
-  let active = true, timer, engine;
+  let active = true, timer, engine, preview = "";
+  const showPreview = (text) => {
+    if (text === preview) return;
+    preview = text;
+    onPreview?.(text);
+  };
   const finish = (status) => {
     if (!active) return;
     active = false;
@@ -29,6 +34,7 @@ export function startChatDictation(browser, language, onStatus, onText) {
       engine.onstart = engine.onresult = engine.onerror = engine.onend = null;
       try { engine.abort(); } catch {}
     }
+    showPreview("");
     if (status) onStatus(status);
   };
   const wait = (delay) => {
@@ -39,16 +45,20 @@ export function startChatDictation(browser, language, onStatus, onText) {
     engine = new Recognizer();
     engine.lang = locale(language);
     engine.continuous = false;
-    engine.interimResults = false;
+    engine.interimResults = true;
     engine.maxAlternatives = 1;
     engine.onstart = () => { if (active) { onStatus("mic-listening"); wait(25000); } };
     engine.onresult = (event) => {
       if (!active) return;
-      const text = Array.from(event.results || [])
-        .slice(event.resultIndex || 0)
-        .filter(r => r.isFinal !== false)
-        .map(r => r[0]?.transcript?.trim()).filter(Boolean).join(" ").trim();
-      if (!text) return;
+      const results = Array.from(event.results || []);
+      const transcript = (entries) => entries
+        .map(r => r[0]?.transcript?.trim()).filter(Boolean).join(" ");
+      const text = transcript(results.filter(r => r.isFinal !== false));
+      if (!text) {
+        // Interim results are a full, revisable hypothesis, not new words to append.
+        showPreview(transcript(results.filter(r => r.isFinal === false)));
+        return;
+      }
       onText(text);
       finish("mic-ready");
     };
