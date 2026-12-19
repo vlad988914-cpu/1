@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { supabase } from "./supabaseClient";
 import { PageShell, Plate, Label, badgeStyle, miniBtn, ErrorText, Field, primaryBtn, smallBtn, selectStyle, inputStyle, Modal, RoleTag, lgGlass } from "./ui.jsx";
 import { asksPrice, ownerQuote, safeReply, pitVolume, answerFromKnowledge, FALLBACK_ANSWER, JOB_PILLS, HELPER_PILLS } from "../shared/workKnowledge.js";
+import { quotePrefill, heroRoute, draftNote, sameExcavation, excavationVolumeInput } from "../shared/client-entry.js";
 import { technicalFaq } from "../shared/dispatcher-faq.js";
 import { replyLanguage, dispatcherRegion, materialDetails, readyAdvice, conversationKind, briefQuestion, normalizeJobWords, requestsAvailability, availabilityText, supportReply } from "../shared/dispatcher.js";
 import { ClientCabinet, OwnerCabinet, NotificationsPanel, BookingForm, AvailabilityCalendar } from "./cabinets.jsx";
@@ -76,10 +77,10 @@ const TRANSLATIONS = {
     request_step_2: "Техніка та локація",
     request_step_3: "Терміни та бюджет",
     request_step_4: "Контакт",
-    hero_title_1: "Техніка знаходиться за годину,",
-    hero_title_2: "не за тиждень",
+    hero_title_1: "Опишіть роботу —",
+    hero_title_2: "підберемо техніку",
     hero_sub: "Клієнти залишають заявку — власники техніки самі відгукуються. Диспетчер контролює кожну відправку вручну, тож жодна заявка не губиться.",
-    hero_search_placeholder: "Що шукаєте? Напр. екскаватор",
+    hero_search_placeholder: "Напр. екскаватор або викопати траншею",
     hero_search_btn: "Знайти",
     hero_cta_client: "Шукаю техніку",
     hero_cta_owner: "Здаю техніку в оренду",
@@ -124,7 +125,7 @@ const TRANSLATIONS = {
     ai_request: "Оформити заявку",
     ai_owner_help: "Щоб зберегти свою техніку на сайті, натисніть «Зареєструвати техніку». Для цього потрібен обліковий запис власника.",
     ai_request_help: "Натисніть «Оформити заявку». Перевірте дані та додайте контакт. Вартість розрахує особисто Володимир.",
-    ai_greeting: "Хочете додати свою техніку чи замовити роботи? Оберіть кнопку внизу або опишіть завдання.",
+    ai_greeting: "Опишіть, що треба зробити і де. Я допоможу підібрати техніку, а за відомими розмірами порахую орієнтовний об’єм. Щоб залишити заявку, реєструватися не потрібно.",
     faq_items: [
       { q: "Скільки коштує розміщення техніки в каталозі?", a: "Реєстрація та додавання оголошень безкоштовні. Ми не беремо комісію з угод — власник і клієнт домовляються напряму." },
       { q: "Як швидко підтвердять бронь?", a: "Диспетчер перевіряє техніку й дати та підтверджує вручну — зазвичай протягом години в робочий час. Підтвердження й контакт власника з'являться в «Моєму кабінеті», ви отримаєте сповіщення. Для цього потрібен акаунт — реєстрація займає хвилину." },
@@ -171,10 +172,10 @@ const TRANSLATIONS = {
     request_step_2: "Техника и локация",
     request_step_3: "Сроки и бюджет",
     request_step_4: "Контакт",
-    hero_title_1: "Техника находится за час,",
-    hero_title_2: "а не за неделю",
+    hero_title_1: "Опишите работу —",
+    hero_title_2: "подберём технику",
     hero_sub: "Клиенты оставляют заявку — владельцы техники сами откликаются. Диспетчер контролирует каждую отправку вручную, поэтому ни одна заявка не теряется.",
-    hero_search_placeholder: "Что ищете? Напр. экскаватор",
+    hero_search_placeholder: "Напр. экскаватор или выкопать траншею",
     hero_search_btn: "Найти",
     hero_cta_client: "Ищу технику",
     hero_cta_owner: "Сдаю технику в аренду",
@@ -219,7 +220,7 @@ const TRANSLATIONS = {
     ai_request: "Оформить заявку",
     ai_owner_help: "Чтобы сохранить свою технику на сайте, нажмите «Зарегистрировать технику». Понадобится аккаунт владельца.",
     ai_request_help: "Нажмите «Оформить заявку». Проверьте данные и добавьте контакт. Стоимость рассчитает лично Владимир.",
-    ai_greeting: "Хотите добавить свою технику или заказать работы? Выберите кнопку внизу или опишите задачу.",
+    ai_greeting: "Опишите, что сделать и где. Помогу подобрать технику, а по известным размерам посчитаю объём. Заявку можно оставить без регистрации.",
     faq_items: [
       { q: "Сколько стоит размещение техники в каталоге?", a: "Регистрация и добавление объявлений бесплатны. Мы не берём комиссию со сделок — владелец и клиент договариваются напрямую." },
       { q: "Как быстро подтвердят бронь?", a: "Диспетчер проверяет технику и даты и подтверждает вручную — обычно в течение часа в рабочее время. Подтверждение и контакт владельца появятся в «Моём кабинете», вы получите уведомление. Для этого нужен аккаунт — регистрация занимает минуту." },
@@ -266,10 +267,10 @@ const TRANSLATIONS = {
     request_step_2: "Equipment and location",
     request_step_3: "Timing and budget",
     request_step_4: "Contact",
-    hero_title_1: "Equipment found in an hour,",
-    hero_title_2: "not a week",
+    hero_title_1: "Describe your job —",
+    hero_title_2: "we’ll help choose equipment",
     hero_sub: "Clients post a request — equipment owners respond themselves. A dispatcher manually controls every send, so no request gets lost.",
-    hero_search_placeholder: "What are you looking for? E.g. excavator",
+    hero_search_placeholder: "E.g. excavator or dig a trench",
     hero_search_btn: "Search",
     hero_cta_client: "Find equipment",
     hero_cta_owner: "Rent out equipment",
@@ -314,7 +315,7 @@ const TRANSLATIONS = {
     ai_request: "Open request form",
     ai_owner_help: "Select Register equipment to save your machine. An owner account is required.",
     ai_request_help: "Open the request form, review the details and add your contact information. Vladimir handles pricing personally.",
-    ai_greeting: "Listing equipment or hiring it? Choose a button below or describe the job.",
+    ai_greeting: "Tell me what you need done and where. I can suggest equipment and estimate volume from dimensions. No sign-up is needed to leave a request.",
     faq_items: [
       { q: "How much does listing equipment in the catalog cost?", a: "Registration and adding listings are free. We don't take a commission from deals — the owner and client arrange things directly." },
       { q: "How fast is a booking confirmed?", a: "The dispatcher checks the equipment and dates and confirms manually — usually within an hour during business hours. The confirmation and the owner's contact appear in your cabinet and you get a notification. An account is needed — signing up takes a minute." },
@@ -1443,6 +1444,12 @@ export default function EquipmentMarketplace() {
       try { if (has) history.replaceState({}, "", window.location.pathname); } catch {}
     }
   }, [modelId]);
+  const [assistantStart, setAssistantStart] = useState(null);
+  const startAssistant = (text = "") => {
+    setRole("client");
+    setAssistantStart({ text });
+    setAiOpen(true);
+  };
   const [aiOpen, setAiOpen] = useState(() => typeof window !== "undefined" && ["work","materials"].includes(new URLSearchParams(window.location.search).get("assistant")));
   const [requests, setRequests] = useState([]);
   const [dispatchOwners, setDispatchOwners] = useState([]); // справжні власники з бази (для диспетчера)
@@ -1770,20 +1777,10 @@ export default function EquipmentMarketplace() {
     const q = url.searchParams;
     if (q.get("request") !== "1" || q.has("model") || q.has("tech")) return;
 
-    const type = q.get("requestType");
-    const city = q.get("requestCity");
-    const area = q.get("requestArea");
-    const quickQuote = q.get("quote") === "1";
-    const service = q.get("requestService") === "concrete-crushing" ? "Дроблення бетону" : "";
     // Сторінка /budmaterialy/ відкриває одразу форму будматеріалів: &material=<id>&condition=new|used
     const mat = MATERIALS.find((m) => m.id === q.get("material"));
     const condition = q.get("condition");
-    const prefill = mat ? { material: mat.id, condition } : quickQuote ? {
-      quickQuote,
-      type: TYPES.includes(type) ? type : "",
-      region: QUOTE_AREAS.includes(area) ? area : QUOTE_CITIES.includes(city) ? city : "",
-      service,
-    } : null;
+    const prefill = mat ? { material: mat.id, condition } : quotePrefill(q, TYPES, QUOTE_CITIES, QUOTE_AREAS);
 
     for (const key of ["request", "quote", "requestType", "requestCity", "requestArea", "requestService", "material", "condition"]) q.delete(key);
     history.replaceState(history.state, "", url);
@@ -3677,15 +3674,12 @@ export default function EquipmentMarketplace() {
             >
               {t("mk_call")}
             </a>
-            <button
-              type="button"
-              className="mk-link mk-quote"
-              aria-label={t("mk_morph_a")}
-              onClick={() => {
-                openRequestForm({ quickQuote: true, type: "", region: "Миколаїв", service: "" });
-              }}
-            >
-              <MkMorph a={t("mk_morph_a")} b={t("mk_morph_b")} />
+            <button type="button" className="glass-cta" onClick={() => startAssistant()}>
+              {lang === "ru" ? "Описать задачу помощнику" : lang === "en" ? "Describe a job to the assistant" : "Описати задачу помічнику"}
+            </button>
+            <button type="button" className="mk-link mk-quote" onClick={() =>
+              openRequestForm({ quickQuote: true, type: "", region: "", service: "" })}>
+              {lang === "ru" ? "Оставить заявку" : lang === "en" ? "Request a quote" : "Залишити заявку"}
             </button>
           </div>
         </div>
@@ -3718,25 +3712,11 @@ export default function EquipmentMarketplace() {
           >
             {t("hero_badge")}
           </div>
-          <div
-            className="mo-in ss-opt"
-            onClick={() => setAiOpen(true)}
-            style={{
-              "--i": 1,
-              fontSize: "clamp(13px,3vw,16px)",
-              lineHeight: 1.3,
-              color: "#FFE6D0",
-              marginBottom: 10,
-              cursor: "pointer",
-              textDecoration: "underline",
-              textDecorationColor: "rgba(163,168,173,0.35)",
-              textUnderlineOffset: 4,
-            }}
-          >
-            {t("ai_hint_line1")}
-            <br />
-            {t("ai_hint_line2")}
-          </div>
+          <p className="mo-in ss-opt" style={{ "--i": 1, color: "#FFE6D0", fontSize: 15, marginBottom: 10 }}>
+            {lang === "ru" ? "Без регистрации. Не нужно знать название техники." : lang === "en"
+              ? "No sign-up. You don’t need to know the machine name."
+              : "Без реєстрації. Не потрібно знати назву техніки."}
+          </p>
           <h1
             style={{
               fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif",
@@ -3759,10 +3739,10 @@ export default function EquipmentMarketplace() {
             className="mo-in ss-l"
             onSubmit={(e) => {
               e.preventDefault();
-              const query = heroSearch.trim().toLowerCase();
-              const matchedType = TYPES.find((ty) => ty.toLowerCase().includes(query) || query.includes(ty.toLowerCase()));
+              const target = heroRoute(heroSearch, TYPES);
+              if (target.kind === "assistant") { startAssistant(target.text); return; }
               setRole("client");
-              if (matchedType) setFilterType(matchedType);
+              setFilterType(target.type || "Усі");
               scrollToApp();
             }}
             style={{ "--i": 4, display: "flex", gap: 8, width: "100%", maxWidth: 420, margin: "0 auto 20px" }}
@@ -3778,20 +3758,12 @@ export default function EquipmentMarketplace() {
               {t("hero_search_btn")}
             </button>
           </form>
-          <div className="mo-in ss-l" style={{ "--i": 5, display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap", marginBottom: 44 }}>
-            <button
-              onClick={() => {
-                setRole("client");
-                setAiOpen(true);
-              }}
-              className="glass-cta"
-              data-magnetic
-              style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
-            >
-              <IconExcavator size={16} />
-              {t("hero_cta_client")}
-              <span className="cta-arr" aria-hidden="true">→</span>
-            </button>
+          <div className="visitor-examples mo-in ss-l" style={{ "--i": 5 }}>
+            <span>{lang === "ru" ? "Что можно спросить:" : lang === "en" ? "Try asking:" : "Що можна запитати:"}</span>
+            {(lang === "ru" ? ["Выкопать и вывезти грунт", "Техника для узкого заезда", "Доставить и разгрузить плиты"]
+              : lang === "en" ? ["Dig and haul away soil", "Equipment for a narrow entrance", "Deliver and unload slabs"]
+              : ["Викопати й вивезти ґрунт", "Техніка для вузького заїзду", "Доставити й розвантажити плити"])
+              .map((example) => <button type="button" className="hero-pill" key={example} onClick={() => startAssistant(example)}>{example}</button>)}
           </div>
           <div className="mo-in ss-l ss-opt-p" style={{ "--i": 6, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8, marginBottom: 8 }}>
             <button className="hero-pill" onClick={() => scrollToApp()}>
@@ -4350,7 +4322,11 @@ export default function EquipmentMarketplace() {
             aiPrefill?.material ? (
               <MaterialsRequestForm onSubmit={handleSubmitRequest} user={user} initial={aiPrefill} lang={lang} cities={QUOTE_CITIES} />
             ) : aiPrefill?.quickQuote ? (
-              <QuoteRequestForm onSubmit={handleSubmitRequest} user={user} initial={aiPrefill} lang={lang} />
+              <QuoteRequestForm onSubmit={handleSubmitRequest} user={user} initial={aiPrefill} lang={lang} onAsk={(text) => {
+                setShowRequestForm(false);
+                setAiPrefill(null);
+                startAssistant(text);
+              }} />
             ) : (
               <RequestForm onSubmit={handleSubmitRequest} user={user} initial={aiPrefill} t={t} lang={lang} />
             )
@@ -4466,6 +4442,7 @@ export default function EquipmentMarketplace() {
 
       <AiAssistant
         onRegisterEquipment={() => { if (!user) setRole("owner"); openAddListing(); }}
+        starter={assistantStart}
         user={user}
         t={t}
         lang={lang}
@@ -5420,13 +5397,16 @@ function assistantIntent(raw) {
   return owner === request ? null : owner ? "owner" : "request";
 }
 
-function AiAssistant({ onRegisterEquipment, lang, user, onPrefillRequest, onViewListing, listings, t, open, setOpen }) {
+function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillRequest, onViewListing, listings, t, open, setOpen }) {
   const [messages, setMessages] = useState([
     { role: "assistant", text: typeof window !== "undefined" && new URLSearchParams(window.location.search).get("assistant") === "materials"
       ? "Який матеріал потрібен і куди доставити? Наприклад, 10 тонн піску в Миколаїв. Ціну розрахує Володимир."
       : t("ai_greeting") },
   ]);
   const [input, setInput] = useState("");
+  useEffect(() => {
+    if (starter?.text) setInput(starter.text);
+  }, [starter]);
   const [loading, setLoading] = useState(false);
   const [ctx, setCtx] = useState({ types: [], jobTitle: "", text: "", region: null });
   const [dialogLanguage, setDialogLanguage] = useState(lang || "uk");
@@ -5606,18 +5586,20 @@ function AiAssistant({ onRegisterEquipment, lang, user, onPrefillRequest, onView
         ) + availabilityNote, { options: availableOptions, intent: intent === "request" ? "request" : undefined });
         return;
       }
-      const volume = pitVolume(matchingText);
+      const volumeInput = excavationVolumeInput(ctx.material ? "" : ctx.text, matchingText);
+      const volume = pitVolume(volumeInput);
       if (volume) {
-        const haul = /(?:вив[оі]з|вивез|вывоз|вывез|haul)/iu.test(text) && !/(?:без|не потріб\p{L}*|не нужен)\s+(?:вив[оі]з|вывоз)/iu.test(text);
-        const explicitNoHaul = /(?:без|не потріб\p{L}*|не нужен)\s+(?:вив[оі]з|вывоз)/iu.test(text);
-        const narrow = /міні.?екскават|мини.?экскават|mini.excavator/i.test(text);
+        const same = !ctx.material && sameExcavation(ctx.text, volumeInput);
+        const explicitNoHaul = /(?:без|не потріб\p{L}*|не треба|не нужен|не надо)\s+(?:вив[оі]з|вивез|вывоз|вывез)|no haul|do not haul/iu.test(text);
+        const haul = !explicitNoHaul && (/(?:вив[оі]з|вивез|вывоз|вывез|haul)/iu.test(text) || (same && ctx.types.includes("Самоскид")));
+        const narrow = /міні.?екскават|мини.?экскават|mini.excavator/i.test(text) || (same && ctx.types.includes("Міні-екскаватор"));
         const type = narrow ? "Міні-екскаватор" : "Екскаватор";
         const tail = haul
           ? localized("Для вивезення додайте самоскид. Яка відстань до місця вивантаження?", "Для вывоза добавьте самосвал. Как далеко место разгрузки?", "Add a dump truck for haulage. How far is the unloading site?")
           : explicitNoHaul ? "" : localized(" Чи потрібно вивозити ґрунт?", " Нужен ли вывоз грунта?", " Should the soil be hauled away?");
         const reply = localized("Прямокутний об’єм без укосів і розпушення: ", "Прямоугольный объём без откосов и разрыхления: ", "Rectangular volume before slopes and bulking: ")
           + volume + ". " + localized("Перед копанням перевірте підземні комунікації.", "До копки проверьте подземные коммуникации.", "Check for underground utilities before digging.") + " " + tail;
-        setCtx({ types: haul ? [type, "Самоскид"] : [type], region, text: text + " · " + volume, volume: true, haul });
+        setCtx({ types: haul ? [type, "Самоскид"] : [type], region, text: draftNote(same ? ctx.purpose || ctx.text : "", text, volume, 240), purpose: same ? (ctx.purpose || ctx.text) : text, volume: true, haul });
         emit(reply.trim() + (quoteAsked ? " " + quote : "") + availabilityNote, { options: haul || explicitNoHaul ? availableOptions : ["Потрібне вивезення ґрунту", ...availableOptions] });
         return;
       }
@@ -5744,7 +5726,8 @@ function AiAssistant({ onRegisterEquipment, lang, user, onPrefillRequest, onView
 
   return (
     <>
-      <button className="ai-fab" onClick={() => setOpen((o) => !o)} aria-label="AI-помічник">
+      <button className="ai-fab visitor-ai-fab" onClick={() => setOpen((o) => !o)} aria-label="AI-помічник" aria-expanded={open}>
+        {!open && <span>{lang === "ru" ? "Помощник" : lang === "en" ? "Assistant" : "Помічник"}</span>}
         {open ? (
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
             <path d="M4 4l12 12M16 4L4 16" />
@@ -6353,7 +6336,7 @@ function AddListingForm({ onSubmit, user, lang, editing }) {
 }
 
 // ---- Client request form ----
-function QuoteRequestForm({ onSubmit, user, initial, lang }) {
+function QuoteRequestForm({ onSubmit, user, initial, lang, onAsk }) {
   const [form, setForm] = useState({
     type: initial.type,
     region: initial.region,
@@ -6435,6 +6418,9 @@ function QuoteRequestForm({ onSubmit, user, initial, lang }) {
           {TYPES.map((type) => <option key={type} value={type}>{tType(type, lang)}</option>)}
         </select>
       </Field>
+      {!form.type && <button type="button" className="hero-pill" onClick={() => onAsk(form.task)}>
+        {lang === "ru" ? "Не знаю, помогите подобрать" : lang === "en" ? "Help me choose equipment" : "Не знаю, допоможіть підібрати"}
+      </button>}
       <Field label="Місто або область">
         <select required value={form.region} onChange={set("region")} style={inputStyle}>
           <option value="" disabled>Оберіть місто або область</option>
@@ -6485,8 +6471,8 @@ function QuoteRequestForm({ onSubmit, user, initial, lang }) {
 
 function RequestForm({ onSubmit, user, initial, t, lang }) {
   const [form, setForm, draft] = useDraft(`techmaydanchik_draft_request_${user?.id || "guest"}`, {
-    type: initial?.type || TYPES[0],
-    region: initial?.region || user?.region || REGIONS[0],
+    type: initial?.type || "",
+    region: initial?.region || user?.region || "",
     dateFrom: "",
     dateTo: "",
     withOperator: false,
@@ -6565,7 +6551,8 @@ function RequestForm({ onSubmit, user, initial, t, lang }) {
 
       <StepLabel n={1} of={4} text={t("request_step_1")} />
       <Field label="Яка техніка потрібна">
-        <select value={form.type} onChange={changeMachine} style={inputStyle}>
+        <select required value={form.type} onChange={changeMachine} style={inputStyle}>
+          <option value="" disabled>Оберіть техніку</option>
           {TYPES.map((ty) => <option key={ty} value={ty}>{tType(ty, lang)}</option>)}
         </select>
       </Field>
@@ -6585,7 +6572,8 @@ function RequestForm({ onSubmit, user, initial, t, lang }) {
 
       <StepLabel n={2} of={4} text={lang === "en" ? "Location" : lang === "ru" ? "Место работ" : "Місце робіт"} />
       <Field label="Регіон / об'єкт">
-        <select value={form.region} onChange={set("region")} style={inputStyle}>
+        <select required value={form.region} onChange={set("region")} style={inputStyle}>
+          <option value="" disabled>Оберіть місто або область</option>
           {REGIONS.map((r) => <option key={r}>{r}</option>)}
         </select>
         {form.region === "Інше" && (

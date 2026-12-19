@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { GROUPS } from "../shared/models-data.js";
+import { catalogRequestHref } from "../shared/client-entry.js";
 import { RENTAL_AREAS } from "../shared/rental-areas.js";
 import { WORKS, MEDIA, REVIEWS, GOOGLE_PROFILE } from "../shared/works-data.js";
 
@@ -284,7 +285,7 @@ Object.keys(cnt).forEach(function(id){var e=document.querySelector('[data-avail=
 }).catch(function(){box.innerHTML='<p class="ms">Не вдалося завантажити оголошення. Оновіть сторінку.</p>'});
 var h=location.hash.slice(1);if(h){var d=document.getElementById(h);if(d&&d.tagName==="DETAILS"){d.open=true;setTimeout(function(){d.scrollIntoView()},100)}}})();</script>`;
   const ld = g.models.length ? { "@type": "ItemList", name: g.name, itemListElement: g.models.map((m, i) => ({ "@type": "ListItem", position: i + 1, name: m.name, url: `${SITE}${path}${m.id}/` })) } : null;
-  write(path, page({ path, title: `${g.name} в оренду — ТехМайданчик`, desc: (g.models.length ? `${g.name} в оренду: оголошення власників, характеристики ${g.models.length} ${modelsWord(g.models.length)} за даними виробників і календар вільних дат.` : `${g.name} в оренду: оголошення власників, календар вільних дат і бронювання. Залиште заявку — диспетчер підбере техніку.`), h1: g.h1, body, crumbs: [["Головна", "/"], ["Каталог техніки", "/katalog/"], [g.name, path]], ld: ld ? [ld] : [], back: true }));
+  write(path, page({ path, title: `${g.name} в оренду — ТехМайданчик`, desc: (g.models.length ? `${g.name} в оренду: оголошення власників, характеристики ${g.models.length} ${modelsWord(g.models.length)} за даними виробників і календар вільних дат.` : `${g.name} в оренду: оголошення власників, календар вільних дат і бронювання. Залиште заявку — диспетчер підбере техніку.`), h1: g.h1, body, crumbs: [["Головна", "/"], ["Каталог техніки", "/katalog/"], [g.name, path]], ld: ld ? [ld] : [], back: true, requestHref: catalogRequestHref(g.type) }));
 }
 // сторінки окремих моделей: /katalog/<категорія>/<модель>/ — для запитів «Cat M320 характеристики»
 for (const g of GROUPS) {
@@ -295,7 +296,7 @@ for (const g of GROUPS) {
     const rent = CATS.find((c) => c.name === g.type || (g.type === "Маніпулятор" && c.slug === "manipulyator"));
     const body = `<p>${esc(m.name)} — ${esc(g.type.toLowerCase())} (${esc(m.kind.toLowerCase())}). Нижче характеристики за даними виробника та оголошення власників, які здають цю техніку в оренду.</p>
 <div class="mk" style="display:flex;flex-wrap:wrap;gap:8px;margin:16px 0">${m.key.map((k) => `<span style="background:#A53C0D;border:1px solid #E99660;border-radius:980px;padding:5px 14px;color:#FFF0D2">${esc(k)}</span>`).join("")}</div>
-${cta("Залишити заявку")}
+${cta("Залишити заявку", catalogRequestHref(g.type))}
 <h2>Технічні характеристики ${esc(m.name)}</h2><div class="box"><table style="width:100%;border-collapse:collapse">${m.specs.map(([a, b]) => `<tr><td style="padding:9px 0;border-top:1px solid #EFA06A;color:#FFE6D0;width:48%;padding-right:12px;vertical-align:top">${esc(a)}</td><td style="padding:9px 0;border-top:1px solid #EFA06A">${esc(b)}</td></tr>`).join("")}</table>${m.note ? `<p style="font-size:13px;color:#FFE6D0">${esc(m.note)}</p>` : ""}</div>
 <p><a class="btn" href="/?model=${m.id}&amp;from=${gp}">Дати, бронювання й відгуки</a></p>
 <h2>Оголошення ${esc(m.name)} в оренду</h2><div id="owners" data-type="${esc(g.type)}" data-model="${m.id}" data-from="${path}"><p class="ms">Завантажуємо оголошення…</p></div>
@@ -314,12 +315,12 @@ box.innerHTML='<ul class="models">'+rows.map(function(r){return '<li><a class="o
     const ld = [{ "@type": "Product", name: m.name, brand: { "@type": "Brand", name: m.brand }, category: g.type, description: `${m.name}: ${m.key.join(", ")}.`, url: `${SITE}${path}`, image: `${SITE}/story/poster.jpg` }];
     const title = (`${m.name} — характеристики та оренда | ТехМайданчик`.length <= 60 ? `${m.name} — характеристики та оренда | ТехМайданчик` : `${m.name} — характеристики, оренда`);
     const desc = `${m.name}: ${m.key.join(", ")}. Характеристики за даними виробника, оголошення власників, календар і бронювання.`;
-    write(path, page({ path, title, desc, h1: `${m.name}: характеристики та оренда`, body, crumbs: [["Головна", "/"], ["Каталог техніки", "/katalog/"], [g.name, gp], [m.name, path]], ld, back: true }));
+    write(path, page({ path, title, desc, h1: `${m.name}: характеристики та оренда`, body, crumbs: [["Головна", "/"], ["Каталог техніки", "/katalog/"], [g.name, gp], [m.name, path]], ld, back: true, requestHref: catalogRequestHref(g.type) }));
   }
 }
 {
-  const body = `<p>Моделі техніки з характеристиками за даними виробників. Оберіть категорію.</p><ul class="grid">${GROUPS.map((g) => `<li><a href="/katalog/${g.slug}/">${g.name}</a></li>`).join("")}</ul>${cta()}`;
-  write("/katalog/", page({ path: "/katalog/", title: "Каталог техніки: моделі та характеристики — ТехМайданчик", desc: "Каталог будівельної техніки: екскаватори, міні-екскаватори, автокрани, катки й навантажувачі. Моделі та характеристики за даними виробників.", h1: "Каталог техніки", body, crumbs: [["Головна", "/"], ["Каталог техніки", "/katalog/"]], ld: [], back: true }));
+  const body = `<p>Моделі техніки з характеристиками за даними виробників. Оберіть категорію.</p><ul class="grid">${GROUPS.map((g) => `<li><a href="/katalog/${g.slug}/">${g.name}</a></li>`).join("")}</ul>${cta("Залишити заявку", "/?request=1&quote=1")}`;
+  write("/katalog/", page({ path: "/katalog/", title: "Каталог техніки: моделі та характеристики — ТехМайданчик", desc: "Каталог будівельної техніки: екскаватори, міні-екскаватори, автокрани, катки й навантажувачі. Моделі та характеристики за даними виробників.", h1: "Каталог техніки", body, crumbs: [["Головна", "/"], ["Каталог техніки", "/katalog/"]], ld: [], back: true, requestHref: "/?request=1&quote=1" }));
 }
 // сторінка для власників техніки (посадкова для реклами «здати техніку в оренду»)
 {
