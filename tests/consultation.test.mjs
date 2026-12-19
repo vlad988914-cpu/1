@@ -63,3 +63,47 @@ test("external replies have a deadline and a short response budget",async t=>{
   assert.equal(JSON.parse(args.body).max_tokens,450);
   assert.match(result.content[0].text,/ширину/);
 });
+
+test("pit, footprint and depth in three messages retain city and date",()=>{
+  for (const [lang,first,second,last] of [
+    ["uk","Потрібно викопати котлован у Миколаєві","На завтра, розміри 10 на 6 метрів","Глибина 2 метри. Який об’єм ґрунту?"],
+    ["ru","Нужен котлован в Николаеве","На завтра, размер 10×6 м","Глубина 2 метра, какой объём?"]
+  ]) {
+    const {ctx,reply}=turns([first,second],lang);
+    assert.equal(ctx.region,"Миколаїв");
+    assert.deepEqual(ctx.types,["Екскаватор"]);
+    assert.match(ctx.text,/завтра/);
+    assert.match(reply,/гл[иу]бин/);
+    assert.equal(consult(last,ctx,lang),null);
+    assert.equal(pitVolume(excavationVolumeInput(ctx.text,last)),"10 × 6 × 2 м = 120 м³");
+  }
+});
+test("split measurements require excavation, metric units and a labelled depth",()=>{
+  const prev="Котлован. 10 × 6 м";
+  for(const [a,b] of [["Кран 10 × 6 м","Глибина 2 м"],["Котлован 10 на 6","Глибина 2 м"],[prev,"Глибина 2"],[prev,"Глибина 2 м³"],[prev,"Відстань 2 м"],[prev,"Інша траншея глибина 2 м"]])
+    assert.equal(pitVolume(excavationVolumeInput(a,b)),null);
+  assert.match(pitVolume(excavationVolumeInput("Траншея. 10 на 0,6 м","Глибина 150 см")),/9 м³/);
+});
+test("a revised dimension supersedes the earlier calculation",()=>{
+  const draft = "Котлован. 10 на 6 метрів. Глибина 2 м · 10 × 6 × 2 м = 120 м³";
+  assert.match(pitVolume(excavationVolumeInput(draft,"А если глубина 1,5 м?")),/90 м³/);
+  assert.match(pitVolume(excavationVolumeInput(draft,"А ширина 4 м?")),/80 м³/);
+  assert.equal(pitVolume(excavationVolumeInput(draft,"Нужен кран, ширина 4 м")),null);
+});
+test("individual measurements and a change of task",()=>{
+  const seq=["Потрібна траншея у Миколаєві","Завтра","Довжина 20 м","Ширина 60 см"];
+  const {ctx,reply}=turns(seq,"uk");
+  assert.match(reply,/глибина/);
+  assert.match(pitVolume(excavationVolumeInput(ctx.text,"Глибина 1,5 м")),/18 м³/);
+  for(const task of ["Інший котлован","Потрібен кран"]) {
+    const changed=consult(task,ctx,"uk").ctx;
+    assert.doesNotMatch(changed.text,/20 м|60 см/);
+    assert.equal(pitVolume(excavationVolumeInput(changed.text,"Глибина 2 м")),null);
+  }
+});
+test("repeat the volume only for the current excavation",()=>{
+  const draft = "Котлован. 10 на 6 метрів. Глибина 2 м · 10 × 6 × 2 м = 120 м³";
+  for(const q of ["Сколько кубов?","Який об’єм ґрунту?","А какой объём?","Скільки кубів?"])
+    assert.match(pitVolume(excavationVolumeInput(draft,q)),/120 м³/);
+  assert.equal(pitVolume(excavationVolumeInput(draft,"Сколько кубов в самосвале?")),null);
+});

@@ -163,3 +163,19 @@ test("normal mic is usable while waiting for a reply and speech cannot interrupt
   assert.ok(s.includes('disabled={(handsFree && loading) || voiceStatus === "mic-processing"}'));
   assert.ok(s.includes('if (micSession.current?.isActive() || !voiceEnabled.current'));
 });
+
+test("sending before WebKit end releases the old mic and ignores stale results",()=>{
+  const f=fixture();
+  const first=startChatDictation(f.browser,"uk",f.status,f.update);
+  const old=f.mic(), end=old.onend;
+  old.onresult({results:[{isFinal:true,0:{transcript:"Раз"}}]});
+  first.cancel();
+  assert.equal(old.aborted,true);
+  startChatDictation(f.browser,"uk",f.status,f.update);
+  f.mic().onstart();
+  end();
+  assert.equal(f.states.at(-1),"mic-listening");
+  f.mic().onresult({results:[{isFinal:true,0:{transcript:"Два"}}]});
+  f.mic().onend();
+  assert.deepEqual(f.drafts,["Раз","Два"]);
+});
