@@ -6,6 +6,7 @@ import { supabase } from "./supabaseClient";
 import { PageShell, Plate, Label, badgeStyle, miniBtn, ErrorText, Field, primaryBtn, smallBtn, selectStyle, inputStyle, Modal, RoleTag, lgGlass } from "./ui.jsx";
 import { asksPrice, ownerQuote, safeReply, pitVolume, answerFromKnowledge, FALLBACK_ANSWER, JOB_PILLS, HELPER_PILLS } from "../shared/workKnowledge.js";
 import { quotePrefill, heroRoute, draftNote, sameExcavation, excavationVolumeInput } from "../shared/client-entry.js";
+import { startChatDictation, startChatSpeech, voiceStatusText } from "../shared/chat-voice.js";
 import { watchChatViewport } from "../shared/chat-viewport.js";
 import { technicalFaq } from "../shared/dispatcher-faq.js";
 import { replyLanguage, dispatcherRegion, materialDetails, readyAdvice, conversationKind, briefQuestion, normalizeJobWords, requestsAvailability, availabilityText, supportReply } from "../shared/dispatcher.js";
@@ -5412,8 +5413,13 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
   const [dialogLanguage, setDialogLanguage] = useState(lang || "uk");
   useEffect(() => { if (open) aiEvent("ai_chat_open"); }, [open]);
   const [showAllJobs, setShowAllJobs] = useState(false);
-  const [listening, setListening] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState("");
   const [voiceOn, setVoiceOn] = useState(false);
+  const voiceEnabled = useRef(false);
+  const micSession = useRef(null);
+  const voiceSession = useRef(null);
+  const chatInputRef = useRef(null);
+  const listening = ["mic-starting", "mic-listening", "mic-processing"].includes(voiceStatus);
   const panelRef = useRef(null);
   const launcherRef = useRef(null);
   const openerRef = useRef(null);
@@ -5442,64 +5448,61 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
   };
   const closeChatLabel = lang === "ru" ? "Закрыть чат" : lang === "en" ? "Close chat" : "Закрити чат";
   const listRef = useRef(null);
-  const recognitionRef = useRef(null);
-  const speechSupported = typeof window !== "undefined" && !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, loading, open]);
 
-  // Set up speech recognition once (mic -> fills the input field, doesn't auto-send)
   useEffect(() => {
-    if (!speechSupported) return;
-    const SpeechRecognitionApi = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const recognition = new SpeechRecognitionApi();
-    recognition.lang = {uk:"uk-UA",ru:"ru-RU",en:"en-US"}[dialogLanguage] || "uk-UA";
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    recognition.onresult = (e) => setInput(e.results[0][0].transcript);
-    recognition.onend = () => setListening(false);
-    recognition.onerror = () => setListening(false);
-    recognitionRef.current = recognition;
-
+    if (!open) return;
     return () => {
-      recognition.onresult = null;
-      recognition.onend = null;
-      recognition.onerror = null;
+      micSession.current?.cancel();
+      voiceSession.current?.cancel();
+      micSession.current = null;
+      voiceSession.current = null;
+      setVoiceStatus("");
     };
-  }, [speechSupported, dialogLanguage]);
-
-  // Stop any speech when the panel closes or the widget unmounts
-  useEffect(() => {
-    if (!open && typeof window !== "undefined" && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
   }, [open]);
-  useEffect(() => {
-    return () => {
-      if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel();
-      recognitionRef.current?.stop();
-    };
-  }, []);
 
   const toggleListening = () => {
-    if (!recognitionRef.current) return;
-    if (listening) {
-      recognitionRef.current.stop();
-      setListening(false);
-    } else {
-      window.speechSynthesis?.cancel();
-      recognitionRef.current.start();
-      setListening(true);
+    if (micSession.current?.isActive()) {
+      if (voiceStatus === "mic-listening") micSession.current.stop();
+      else {
+        micSession.current.cancel();
+        setVoiceStatus("mic-stopped");
+      }
+      return;
     }
+    voiceSession.current?.cancel();
+    micSession.current = startChatDictation(window, dialogLanguage, setVoiceStatus,
+      (text) => setInput((draft) => [draft.trim(), text].filter(Boolean).join(" ")));
+    if (!micSession.current) chatInputRef.current?.focus();
   };
 
   const speak = (text, language = dialogLanguage) => {
-    if (!voiceOn || typeof window === "undefined" || !window.speechSynthesis || !text) return;
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = {uk:"uk-UA",ru:"ru-RU",en:"en-US"}[language] || "uk-UA";
-    window.speechSynthesis.speak(utter);
+    if (!voiceEnabled.current || !panelRef.current || !text) return;
+    voiceSession.current?.cancel();
+    voiceSession.current = startChatSpeech(window, text, language, (status) => {
+      setVoiceStatus(status);
+      if (["voice-unsupported", "voice-denied", "voice-unavailable", "voice-timeout", "voice-error"].includes(status)) {
+        voiceEnabled.current = false;
+        setVoiceOn(false);
+      }
+    });
+  };
+
+  const toggleVoice = () => {
+    if (voiceEnabled.current) {
+      voiceEnabled.current = false;
+      voiceSession.current?.cancel();
+      setVoiceOn(false);
+      setVoiceStatus("voice-off");
+      return;
+    }
+    micSession.current?.cancel();
+    voiceEnabled.current = true;
+    setVoiceOn(true);
+    // First playback starts in the button's click event.
+    speak(messages.findLast(message => message.role === "assistant")?.text || t("ai_greeting"));
   };
 
   const addAssistant = (msg) => setMessages((prev) => [...prev, { role: "assistant", ...msg }]);
@@ -5516,6 +5519,9 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
   const send = async (override) => {
     const text = (typeof override === "string" ? override : input).trim();
     if (!text || loading) return;
+    micSession.current?.cancel();
+    voiceSession.current?.cancel();
+    setVoiceStatus("");
     const matchingText = normalizeJobWords(text);
     const nextMessages = [...messages, { role: "user", text }];
     setMessages(nextMessages);
@@ -5777,10 +5783,8 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
               </a>
             <button type="button"
               className={`ai-voice-toggle${voiceOn ? " on" : ""}`}
-              onClick={() => {
-                if (voiceOn) window.speechSynthesis?.cancel();
-                setVoiceOn((v) => !v);
-              }}
+              onClick={toggleVoice}
+              aria-pressed={voiceOn}
               aria-label={voiceOn ? "Вимкнути озвучення" : "Увімкнути озвучення"}
               title={voiceOn ? "Озвучення увімкнено" : "Озвучення вимкнено"}
             >
@@ -5946,18 +5950,20 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
               );
             })}
           </div>
+          {voiceStatus && <p className="ai-voice-status" role="status" aria-live="polite">
+            {voiceStatusText(voiceStatus, dialogLanguage)}
+          </p>}
           <div className="ai-panel-input">
-            {speechSupported && (
-              <button
-                onClick={toggleListening}
-                className={`ai-mic-btn${listening ? " active" : ""}`}
-                aria-label={listening ? "Зупинити запис" : "Голосове введення"}
-                title={listening ? "Слухаю..." : "Голосове введення"}
-              >
-                🎤
-              </button>
-            )}
+            <button type="button"
+              onClick={toggleListening}
+              className={listening ? "ai-mic-btn active" : "ai-mic-btn"}
+              aria-label={lang === "ru" ? (listening ? "Остановить диктовку" : "Голосовой ввод") : lang === "en" ? (listening ? "Stop dictation" : "Voice input") : (listening ? "Зупинити запис" : "Голосове введення")}
+              aria-pressed={listening}
+            >
+              {listening ? "■" : "🎤"}
+            </button>
             <input
+              ref={chatInputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && send()}
