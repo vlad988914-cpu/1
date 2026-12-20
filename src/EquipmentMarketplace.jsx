@@ -123,7 +123,7 @@ const TRANSLATIONS = {
     request_title: "Заявка на техніку",
     add_listing_title: "Додати техніку",
     ai_widget_title: "Помічник ТехМайданчика",
-    ai_placeholder: "Опишіть задачу...",
+    ai_placeholder: "Опишіть роботу…",
     ai_register: "Зареєструвати техніку",
     ai_request: "Оформити заявку",
     ai_owner_help: "Щоб зберегти свою техніку на сайті, натисніть «Зареєструвати техніку». Для цього потрібен обліковий запис власника.",
@@ -912,11 +912,11 @@ const ICONS_BY_TYPE = {
 
 // ---- Каталог за категоріями: картки з іконкою, описом і лічильником реальних оголошень ----
 const CAT_COPY = {
-  "Екскаватор": { uk: "Земляні роботи: котловани, траншеї, планування, знесення.", ru: "Земляные работы: котлованы, траншеи, планировка, снос.", en: "Earthworks: pits, trenches, grading, demolition." },
+  "Екскаватор": { uk: "Котловани, траншеї, планування ділянок і демонтаж.", ru: "Земляные работы: котлованы, траншеи, планировка, снос.", en: "Earthworks: pits, trenches, grading, demolition." },
   "Міні-екскаватор": { uk: "Для тісних дворів і траншей біля будівель.", ru: "Для тесных дворов и траншей у зданий.", en: "For tight yards and trenches beside buildings." },
-  "Навантажувач": { uk: "Склад, стройка, сніг: швидке переміщення сипучого.", ru: "Склад, стройка, снег: быстрое перемещение сыпучего.", en: "Yards, sites, snow: fast moving of bulk material." },
+  "Навантажувач": { uk: "Навантаження піску, щебеню та ґрунту, прибирання снігу.", ru: "Склад, стройка, снег: быстрое перемещение сыпучего.", en: "Yards, sites, snow: fast moving of bulk material." },
   "Самоскид": { uk: "Вивезення ґрунту, щебеню, будівельного сміття.", ru: "Вывоз грунта, щебня, строительного мусора.", en: "Hauling soil, gravel and construction debris." },
-  "Маніпулятор": { uk: "Довезе й сам розвантажить: плити, блоки, матеріали.", ru: "Довезёт и сам разгрузит: плиты, блоки, материалы.", en: "Delivers and unloads itself: slabs, blocks, materials." },
+  "Маніпулятор": { uk: "Доставка й розвантаження плит, блоків і будматеріалів.", ru: "Довезёт и сам разгрузит: плиты, блоки, материалы.", en: "Delivers and unloads itself: slabs, blocks, materials." },
   "Автовишка": { uk: "Роботи на висоті без риштувань: дерева, ліхтарі, фасади.", ru: "Работы на высоте без лесов: деревья, фонари, фасады.", en: "Work at height without scaffolding: trees, lights, facades." },
   "Бульдозер": { uk: "Розрівнювання, зрізання й розчищення ділянок.", ru: "Выравнивание, срезка и расчистка участков.", en: "Levelling, cutting and clearing of sites." },
   "Грейдер": { uk: "Планування доріг і майданчиків з точним профілем.", ru: "Планировка дорог и площадок с точным профилем.", en: "Grading roads and sites to an exact profile." },
@@ -3659,7 +3659,7 @@ export default function EquipmentMarketplace() {
               value={heroSearch}
               onChange={(e) => setHeroSearch(e.target.value)}
               aria-label={t("hero_search_placeholder")}
-              placeholder={t("hero_search_placeholder")}
+              placeholder={lang==="en"?"Excavator":lang==="ru"?"Экскаватор":"Екскаватор"}
               className="hero-search" style={{ ...inputStyle, flex: 1, minWidth: 0 }}
             />
             <button type="submit" className="glass-cta" style={{ flexShrink: 0 }}>
@@ -5361,7 +5361,7 @@ function AiAssistant({ onRegisterEquipment, starter, inputRef: chatInputRef, lan
   useEffect(() => {
     const outer = chatScrollRef.current;
     const scroll = outer && window.getComputedStyle(outer).overflowY === "auto" ? outer : listRef.current;
-    scroll?.scrollTo({ top: scroll.scrollHeight, behavior: "auto" });
+    scroll?.scrollTo({ top: messages.length===1 && messages[0]?.role==="assistant" ? 0 : scroll.scrollHeight, behavior: "auto" });
   }, [messages, loading, open]);
 
   useEffect(() => {
@@ -5784,11 +5784,7 @@ function AiAssistant({ onRegisterEquipment, starter, inputRef: chatInputRef, lan
             <path d="m7 7 10 10M17 7 7 17" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
           </svg>
         ) : (
-          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <circle cx="8" cy="9" r="1.45" fill="currentColor" />
-            <circle cx="16" cy="9" r="1.45" fill="currentColor" />
-            <path d="M7.7 14.1c1.05 1.63 2.53 2.45 4.3 2.45s3.25-.82 4.3-2.45" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" />
-          </svg>
+          <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 13v-1a9 9 0 0 1 18 0v4a4 4 0 0 1-4 4h-3"/><rect x="3" y="11" width="4" height="7" rx="2"/><rect x="17" y="11" width="4" height="6" rx="2"/><path d="M11 20h3" strokeWidth="3"/></svg>
         )}
       </button>
 
@@ -5805,12 +5801,12 @@ function AiAssistant({ onRegisterEquipment, starter, inputRef: chatInputRef, lan
               className={`ai-voice-toggle${voiceOn ? " on" : ""}`}
               onClick={toggleVoice}
               disabled={handsFree} aria-pressed={voiceOn}
-              aria-label={voiceOn ? "Вимкнути озвучення" : "Увімкнути озвучення"}
+              aria-label={lang==="en"?(voiceOn?"Mute voice":"Enable voice"):lang==="ru"?(voiceOn?"Выключить озвучку":"Включить озвучку"):voiceOn?"Вимкнути озвучення":"Увімкнути озвучення"}
               title={voiceOn ? "Озвучення увімкнено" : "Озвучення вимкнено"}
             >
-              {voiceOn ? "🔊" : "🔇"}
+              <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9h4l5-4v14l-5-4H3z"/>{voiceOn ? <path d="M16 8q4 4 0 8m3-11q7 7 0 14"/> : <path d="m16 10 5 5m0-5-5 5"/>}</svg>
             </button>
-              <button type="button" className="ai-panel-close" aria-label={closeChatLabel} title={closeChatLabel} onClick={closeChat}>×</button>
+              <button type="button" className="ai-panel-close" aria-label={closeChatLabel} title={closeChatLabel} onClick={closeChat}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
             </div>
           </div>
 
@@ -5997,7 +5993,7 @@ function AiAssistant({ onRegisterEquipment, starter, inputRef: chatInputRef, lan
               aria-label={handsFree && !listening ? (lang === "ru" ? "Перебить и говорить" : lang === "en" ? "Interrupt and speak" : "Перервати й говорити") : lang === "ru" ? (listening ? "Остановить диктовку" : "Голосовой ввод") : lang === "en" ? (listening ? "Stop dictation" : "Voice input") : (listening ? "Зупинити запис" : "Голосове введення")}
               aria-pressed={listening}
             >
-              {listening ? "■" : "🎤"}
+              <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{listening ? <rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/> : <><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-3 0h6"/></>}</svg>
             </button>
             <input
               ref={chatInputRef}
@@ -6008,8 +6004,7 @@ function AiAssistant({ onRegisterEquipment, starter, inputRef: chatInputRef, lan
               onKeyDown={(e) => e.key === "Enter" && send()}
               placeholder={listening ? voiceStatusText(voiceStatus, dialogLanguage) : t("ai_placeholder")}
             />
-            <button onClick={send} disabled={loading} aria-label="Надіслати">
-              →
+            <button onClick={send} disabled={loading} aria-label={lang==="ru"?"Отправить":lang==="en"?"Send":"Надіслати"}><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
             </button>
           </div>
         </div>
@@ -6536,7 +6531,7 @@ function QuoteRequestForm({ onSubmit, user, initial, lang, onAsk }) {
         <input type="tel" autoComplete="tel" required maxLength={32} value={form.phone} onChange={set("phone")} placeholder="+380…" style={inputStyle} />
       </Field>
       <Field label="Адреса або район об’єкта">
-        <input required maxLength={140} value={form.address} onChange={set("address")} placeholder="Вулиця, район або населений пункт" style={inputStyle} />
+        <input required maxLength={140} value={form.address} onChange={set("address")} placeholder="Вулиця, район або місто" style={inputStyle} />
       </Field>
       <Field label="Вид робіт">
         <WorkSelect type={form.type} value={work} onPick={pickWork} lang={lang} />
