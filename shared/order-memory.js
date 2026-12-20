@@ -1,5 +1,6 @@
+import { calendarReply } from "./order-dates.js";
 import { orderAdvice } from "./order-advice.js";
-import { machines } from "./consultation.js";
+import { machines, nextQuestion } from "./consultation.js";
 import { dispatcherRegion, materialDetails, requestsAvailability, availabilityText } from "./dispatcher.js";
 import { asksPrice } from "./workKnowledge.js";
 import { excavationDimensions } from "./client-entry.js";
@@ -101,7 +102,7 @@ export function orderTurn(text,ctx,lang) {
   if (lang==="en" || text.length>200 || /(?:^|[^\p{L}])не (?:хочу|треба|нуж|потріб)|без вивоз|без вывоз|знижк|скидк|догов|оплат|гарант|небезп|опасн|газопров|електр|электр|порівн|сравн|відрізн|отлич|як краще|как лучше/iu.test(text)) return null;
   if (/[їєіґ]|потріб|скільки|вартість/iu.test(text)) lang="uk";
   else if (/[ыёэъ]|можно|послезавтра|сегодня|нужен|нужна|сколько|какая|весит|толщина|снести|песка|песок|кирпич/iu.test(text)) lang="ru";
-  else lang=ctx.order?.lang || lang;
+  else lang=ctx.calendarLang || ctx.order?.lang || lang;
   const ru=lang==="ru", say=(uk,rs)=>ru?rs:uk;
   let old=ctx.order;
   // A button can open a guide first. Recover its subject on the next typed turn.
@@ -111,6 +112,17 @@ export function orderTurn(text,ctx,lang) {
     else if (/підняти вантаж/iu.test(ctx.text)) old={kind:"lift",name:"Кран",types:["Кран"],region:ctx.region};
   }
   const type=old?.types?.[0] || ctx.types?.[0];
+  const waiting=ctx.order ? prompt(ctx.order,ru)===say("На яку дату?","На какую дату?")
+    : !!ctx.region && /на яку дату|на коли|на какую дату/iu.test(nextQuestion(ctx,lang));
+  const calendar=(type || ctx.material || ctx.text) && calendarReply(text,ctx.pendingDays,waiting,ru);
+  if (calendar?.ask) return {ctx:{...ctx,pendingDays:calendar.pending,calendarLang:lang}, reply:calendar.ask};
+  // Older excavation and guide flows use a free-text draft without order fields.
+  if (calendar?.date && !ctx.order) {
+    const note=(ctx.text||"").split(". ").filter(x=>x && x!==ctx.calendarDate);
+    const next={...ctx,calendarDate:calendar.date,pendingDays:undefined,calendarLang:undefined,text:[...note,calendar.date].join(". ")};
+    const follow=nextQuestion(next,lang);
+    return {ctx:next,reply:[say("Бажані дати — ","Желаемые даты — ")+calendar.date+".",availabilityText[lang],follow].filter(Boolean).join(" ")};
+  }
   const machine=machines.find(([,re])=>re.test(text))?.[0];
   const price=asksPrice(text);
   const available=requestsAvailability(text) || /свободен|вільний|вільна/iu.test(text);
@@ -129,8 +141,8 @@ export function orderTurn(text,ctx,lang) {
     (/\d/iu.test(text) && /высота|висота|дальність|расстояние|годин|час|смен|змін/iu.test(text)) ||
     /^(?:можно|можна|а якщо|а если)\s+(?:на\s+)?/iu.test(text) && dates.test(text));
   const calc=trip.test(text)||/об[’'ʼъ]?[єеё]м|куб|тонн|площа|площадь|перерах|пересчит/iu.test(text);
-  if (/(?:[-−]\s*\d|\d\s*[-–]\s*\d)/u.test(text)) return null;
-  if (/[?]|^(?:як|как|що|что|чому|почему|можна|можно|який|какой)\s/iu.test(text) && !price && !available && !calc && !correction && !/товщин|толщин|длин|довжин|ширин|вылет|виліт/iu.test(text)) return null;
+  if (!calendar?.date && /(?:[-−]\s*\d|\d\s*[-–]\s*\d)/u.test(text)) return null;
+  if (!calendar?.date && /[?]|^(?:як|как|що|что|чому|почему|можна|можно|який|какой)\s/iu.test(text) && !price && !available && !calc && !correction && !/товщин|толщин|длин|довжин|ширин|вылет|виліт/iu.test(text)) return null;
   let spec;
   const buying=/достав|купити|купить|замов|заказ|привез|придбати|покуп/iu.test(text);
   const cargoOnly=mat && ["gravel","sand","rubble"].includes(mat.material) && !buying;
@@ -178,7 +190,7 @@ export function orderTurn(text,ctx,lang) {
   }
   const region=dispatcherRegion(text);
   if (region) d.region=region;
-  const date=text.replace(/\d+[.,]\d+\s*(?:м|т|кг|см|куб)/giu,"").match(dates)?.[0];
+  const date=calendar?.date || text.replace(/\d+[.,]\d+\s*(?:м|т|кг|см|куб)/giu,"").match(dates)?.[0];
   if (date) d.date=date;
   const spelled=text.match(/(?:^|\s)(одну|две|дві|три|четыре|чотири|пять|п’ять)\s+(смен\p{L}*|змін\p{L}*|час\p{L}*|годин\p{L}*)/iu);
   if (spelled) d.duration=spelled[0].trim();
@@ -219,9 +231,9 @@ export function orderTurn(text,ctx,lang) {
   const ask=missing || prompt(d,ru);
   const changed=["height","radius","duration","clearance","date","region","distance"].find(k=>d[k] && d[k]!==old?.[k] && old?.[k]);
   const summary=changed ? (units[changed] ? (ru ? unitsRu[changed] : units[changed])+" "+d[changed]+" м" : (ru && namesRu[d[changed]] || d[changed])) : "";
-  const reply=[summary && say("Оновив у чернетці — ","Обновил в черновике — ")+summary+".",price && say("Вартість розрахує Володимир.","Стоимость рассчитает Владимир."),
+  const reply=[calendar?.date && !summary && say("Бажані дати — ","Желаемые даты — ")+calendar.date+".",summary && say("Оновив у чернетці — ","Обновил в черновике — ")+summary+".",price && say("Вартість розрахує Володимир.","Стоимость рассчитает Владимир."),
     (available || date) && availabilityText[lang],...results,
     ask || (!price && !available && !summary && !results.length && say("У чернетці — ","В черновике — ")+description(d,[],ru)+".")].filter(Boolean).join(" ");
-  return {ctx:{...(d.kind==="soil"?ctx:{}),order:d,types:d.types,region:d.region||null,text:description(d,results),
+  return {ctx:{...(d.kind==="soil"?ctx:{}),pendingDays:!fresh && !date ? ctx.pendingDays : undefined,order:d,types:d.types,region:d.region||null,text:description(d,results),
     material:d.material,condition:d.condition,quantity:d.material && d.total?show(d.total):""},reply,ready:!ask};
 }
