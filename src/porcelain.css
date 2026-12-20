@@ -349,3 +349,21 @@ body #site-assistant-panel.ai-panel .ai-panel-body button {min-height:36px;font-
   body #site-assistant-panel.ai-panel .ai-panel-cta button {padding-inline:5px!important;font-size:13px!important}
 }
 @media(prefers-reduced-motion:reduce){#root .visitor-ai-fab.ai-fab, html body main :is(.grid a,.orow,.mrow){transition:none!important}}
+
+/* Keep the model and rental page toolbar on a single line. */
+@media(max-width:560px){
+  html body > header .w {gap:8px;padding:10px 4%;flex-wrap:nowrap}
+  html body > header .w a.logo {font-size:clamp(12px,3.62vw,17px)!important;letter-spacing:-.035em;white-space:nowrap}
+  html body > header .w a.btn {min-height:45px!important;line-height:1.2!important;padding:7px clamp(9px,3vw,16px)!important;font-size:clamp(13px,3.55vw,15px)!important;min-width:0;text-align:center}
+  html body main .bc {line-height:1.7}
+  html body main .back {min-height:44px}
+}
+@media(min-width:820px) and (max-width:899px){
+  #root .tm-copy .tm-buttons {display:inline-flex;vertical-align:middle}
+  #root .tm-copy .tm-help {display:inline-flex;width:315px;margin:0 0 0 16px;vertical-align:middle}
+}
+@media(max-width:390px){
+  #root .ss-intro form input.hero-search {padding-inline:10px!important}
+  #root .ss-intro form {gap:8px!important}
+  #root .ss-intro form .glass-cta {padding-inline:13px!important;min-height:46px}
+}

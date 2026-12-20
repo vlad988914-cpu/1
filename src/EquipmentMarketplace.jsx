@@ -123,7 +123,7 @@ const TRANSLATIONS = {
     request_title: "Заявка на техніку",
     add_listing_title: "Додати техніку",
     ai_widget_title: "Помічник ТехМайданчика",
-    ai_placeholder: "Опишіть задачу...",
+    ai_placeholder: "Опишіть роботу…",
     ai_register: "Зареєструвати техніку",
     ai_request: "Оформити заявку",
     ai_owner_help: "Щоб зберегти свою техніку на сайті, натисніть «Зареєструвати техніку». Для цього потрібен обліковий запис власника.",
@@ -3659,7 +3659,7 @@ export default function EquipmentMarketplace() {
               value={heroSearch}
               onChange={(e) => setHeroSearch(e.target.value)}
               aria-label={t("hero_search_placeholder")}
-              placeholder={t("hero_search_placeholder")}
+              placeholder={lang==="en"?"Excavator":lang==="ru"?"Экскаватор":"Екскаватор"}
               className="hero-search" style={{ ...inputStyle, flex: 1, minWidth: 0 }}
             />
             <button type="submit" className="glass-cta" style={{ flexShrink: 0 }}>
@@ -5361,7 +5361,7 @@ function AiAssistant({ onRegisterEquipment, starter, inputRef: chatInputRef, lan
   useEffect(() => {
     const outer = chatScrollRef.current;
     const scroll = outer && window.getComputedStyle(outer).overflowY === "auto" ? outer : listRef.current;
-    scroll?.scrollTo({ top: scroll.scrollHeight, behavior: "auto" });
+    scroll?.scrollTo({ top: messages.length===1 && messages[0]?.role==="assistant" ? 0 : scroll.scrollHeight, behavior: "auto" });
   }, [messages, loading, open]);
 
   useEffect(() => {
@@ -6531,7 +6531,7 @@ function QuoteRequestForm({ onSubmit, user, initial, lang, onAsk }) {
         <input type="tel" autoComplete="tel" required maxLength={32} value={form.phone} onChange={set("phone")} placeholder="+380…" style={inputStyle} />
       </Field>
       <Field label="Адреса або район об’єкта">
-        <input required maxLength={140} value={form.address} onChange={set("address")} placeholder="Вулиця, район або населений пункт" style={inputStyle} />
+        <input required maxLength={140} value={form.address} onChange={set("address")} placeholder="Вулиця, район або місто" style={inputStyle} />
       </Field>
       <Field label="Вид робіт">
         <WorkSelect type={form.type} value={work} onPick={pickWork} lang={lang} />
