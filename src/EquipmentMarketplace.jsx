@@ -4,7 +4,7 @@ import { consult, nextQuestion } from "../shared/consultation.js";
 import { AdConsent, AdOutcomes, currentClick, enabled as adOutcomesEnabled } from "./AdOutcomes.jsx";
 import { trackLead, trackSignup, trackCall } from "./track.js";
 import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { supabase } from "./supabaseClient";
 import { PageShell, Plate, Label, badgeStyle, miniBtn, ErrorText, Field, primaryBtn, smallBtn, selectStyle, inputStyle, Modal, RoleTag, lgGlass } from "./ui.jsx";
 import { asksPrice, ownerQuote, safeReply, pitVolume, answerFromKnowledge, FALLBACK_ANSWER, JOB_PILLS, HELPER_PILLS } from "../shared/workKnowledge.js";
@@ -1451,10 +1451,17 @@ export default function EquipmentMarketplace() {
     }
   }, [modelId]);
   const [assistantStart, setAssistantStart] = useState(null);
-  const startAssistant = (text = "") => {
-    setRole("client");
-    setAssistantStart({ text });
-    setAiOpen(true);
+  const assistantInputRef = useRef(null);
+  const startAssistant = (text = "", typingTrigger = null) => {
+    const show = () => {
+      setRole("client");
+      setAssistantStart({ text, typingTrigger });
+      setAiOpen(true);
+    };
+    if (!typingTrigger) { show(); return; }
+    // iOS may only open its keyboard when focus is set inside the user's tap.
+    flushSync(show);
+    assistantInputRef.current?.focus({ preventScroll: true });
   };
   const [aiOpen, setAiOpen] = useState(() => typeof window !== "undefined" && ["work","materials"].includes(new URLSearchParams(window.location.search).get("assistant")));
   const [requests, setRequests] = useState([]);
@@ -3679,7 +3686,7 @@ export default function EquipmentMarketplace() {
             >
               {t("mk_call")}
             </a>
-            <button type="button" className="glass-cta" onClick={() => startAssistant()}>
+            <button type="button" className="glass-cta" onClick={(event) => startAssistant("", event.currentTarget)}>
               {lang === "ru" ? "Описать задачу помощнику" : lang === "en" ? "Describe a job to the assistant" : "Описати задачу помічнику"}
             </button>
             <button type="button" className="mk-link mk-quote" onClick={() =>
@@ -4448,6 +4455,7 @@ export default function EquipmentMarketplace() {
       <AiAssistant
         onRegisterEquipment={() => { if (!user) setRole("owner"); openAddListing(); }}
         starter={assistantStart}
+        inputRef={assistantInputRef}
         user={user}
         t={t}
         lang={lang}
@@ -5401,7 +5409,7 @@ function assistantIntent(raw) {
   return owner === request ? null : owner ? "owner" : "request";
 }
 
-function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillRequest, onViewListing, listings, t, open, setOpen }) {
+function AiAssistant({ onRegisterEquipment, starter, inputRef: chatInputRef, lang, user, onPrefillRequest, onViewListing, listings, t, open, setOpen }) {
   const [messages, setMessages] = useState([
     { role: "assistant", text: typeof window !== "undefined" && new URLSearchParams(window.location.search).get("assistant") === "materials"
       ? "Який матеріал потрібен і куди доставити? Наприклад, 10 тонн піску в Миколаїв. Ціну розрахує Володимир."
@@ -5424,7 +5432,6 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
   const voiceEnabled = useRef(false);
   const micSession = useRef(null);
   const voiceSession = useRef(null);
-  const chatInputRef = useRef(null);
   const listening = ["mic-starting", "mic-listening", "mic-processing"].includes(voiceStatus);
   const panelRef = useRef(null);
   const launcherRef = useRef(null);
@@ -5433,7 +5440,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
     if (!open || typeof window === "undefined") return;
     const panel = panelRef.current;
     if (!panel) return;
-    openerRef.current = document.activeElement;
+    openerRef.current = starter?.typingTrigger || document.activeElement;
     return watchChatViewport(window.visualViewport, (values) => {
       for (const name of ["--chat-visible-top", "--chat-visible-height"]) {
         if (values[name]) panel.style.setProperty(name, values[name]);
@@ -5454,8 +5461,11 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
   };
   const closeChatLabel = lang === "ru" ? "Закрыть чат" : lang === "en" ? "Close chat" : "Закрити чат";
   const listRef = useRef(null);
+  const chatScrollRef = useRef(null);
   useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "auto" });
+    const outer = chatScrollRef.current;
+    const scroll = outer && window.getComputedStyle(outer).overflowY === "auto" ? outer : listRef.current;
+    scroll?.scrollTo({ top: scroll.scrollHeight, behavior: "auto" });
   }, [messages, loading, open]);
 
   useEffect(() => {
@@ -5908,6 +5918,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
             </div>
           </div>
 
+          <div className="ai-panel-scroll" ref={chatScrollRef}>
           <div className="ai-panel-body" ref={listRef}>
             {messages.map((m, i) => (
               <div key={i} className={`ai-bubble ${m.role}`}>
@@ -6050,8 +6061,9 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
             })()}
           </div>
 
+          <div className="ai-panel-actions-below">
           {(!input.trim() || handsFree) && (
-            <button type="button" aria-pressed={handsFree} onClick={toggleDialog}
+            <button type="button" className="ai-panel-voice-action" aria-pressed={handsFree} onClick={toggleDialog}
               disabled={!handsFree && (loading || listening)}
               style={{ flex: "none", minHeight: 44, margin: "2px 10px", color: "#fff", background: handsFree ? "#822318" : "#542715",
                 border: "1px solid #ffd09a", borderRadius: 12, fontSize: 13, cursor: "pointer" }}>
@@ -6072,6 +6084,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
               );
             })}
           </div>
+          </div>
           {voiceStatus && <p className="ai-voice-status" role="status" aria-live="polite">
             {voiceStatusText(voiceStatus, dialogLanguage)}
           </p>}
@@ -6079,6 +6092,7 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
             {dialogLanguage === "ru" ? "Черновик: " : dialogLanguage === "en" ? "Draft: " : "Чернетка: "}
             {dictationPreview}
           </p>}
+          </div>
           <div className="ai-panel-input">
             <button type="button"
               onClick={toggleListening}
@@ -6091,6 +6105,8 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
             </button>
             <input
               ref={chatInputRef}
+              enterKeyHint="send"
+              aria-label={t("ai_placeholder")}
               value={input}
               onChange={(e) => { if (handsFree) dialogRef.current.stop(); setInput(e.target.value); }}
               onKeyDown={(e) => e.key === "Enter" && send()}

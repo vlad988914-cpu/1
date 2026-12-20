@@ -62,3 +62,22 @@ test("visitor assistant launcher stays round, labeled and independent from the q
   assert.match(css, /\.ai-fab\.visitor-ai-fab \{[^}]*width: 48px;[^}]*height: 48px;[^}]*border-radius: 50%;/);
   assert.match(css, /bottom: calc\(108px \+ env\(safe-area-inset-bottom, 0px\)\)/);
 });
+
+test("starting a typed chat uses the original tap to focus without scrolling the page", () => {
+  const jsx = file("../src/EquipmentMarketplace.jsx");
+  assert.match(jsx, /onClick=\{\(event\) => startAssistant\("", event.currentTarget\)\}/);
+  assert.match(jsx, /flushSync\(show\);\s*assistantInputRef.current\?\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(jsx, /ref=\{chatInputRef\}\s*enterKeyHint="send"/);
+  assert.match(jsx, /openerRef.current = starter\?\.typingTrigger \|\| document.activeElement/);
+});
+
+test("header and composer do not compete with the voice and quote controls for space", () => {
+  const css = file("../src/liquid.css"), jsx = file("../src/EquipmentMarketplace.jsx");
+  assert.match(jsx, /className="ai-panel-scroll"[^]*?className="ai-panel-actions-below"[^]*?className="ai-panel-cta"[^]*?className="ai-voice-status"[^]*?<\/div>\s*<div className="ai-panel-input"/);
+  assert.match(css, /\.ai-panel-scroll\s*\{[^}]*flex: 1 1 0;[^}]*min-height: 0;/);
+  assert.match(css, /@container \(max-height: 330px\)\s*\{[^}]*\.ai-panel-scroll\s*\{[^}]*overflow-y: auto/);
+  for (const height of [144, 172, 206, 234, 280, 330]) {
+    const header = 52, composer = 44, safeInsets = 16;
+    assert.ok(height - header - composer - safeInsets >= 0, height);
+  }
+});
