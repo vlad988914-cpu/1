@@ -83,7 +83,7 @@ const TRANSLATIONS = {
     hero_title_1: "Опишіть роботу —",
     hero_title_2: "підберемо техніку",
     hero_sub: "Клієнти залишають заявку — власники техніки самі відгукуються. Диспетчер контролює кожну відправку вручну, тож жодна заявка не губиться.",
-    hero_search_placeholder: "Напр. екскаватор або викопати траншею",
+    hero_search_placeholder: "Техніка або робота",
     hero_search_btn: "Знайти",
     hero_cta_client: "Шукаю техніку",
     hero_cta_owner: "Здаю техніку в оренду",
@@ -178,7 +178,7 @@ const TRANSLATIONS = {
     hero_title_1: "Опишите работу —",
     hero_title_2: "подберём технику",
     hero_sub: "Клиенты оставляют заявку — владельцы техники сами откликаются. Диспетчер контролирует каждую отправку вручную, поэтому ни одна заявка не теряется.",
-    hero_search_placeholder: "Напр. экскаватор или выкопать траншею",
+    hero_search_placeholder: "Техника или работа",
     hero_search_btn: "Найти",
     hero_cta_client: "Ищу технику",
     hero_cta_owner: "Сдаю технику в аренду",
@@ -273,7 +273,7 @@ const TRANSLATIONS = {
     hero_title_1: "Describe your job —",
     hero_title_2: "we’ll help choose equipment",
     hero_sub: "Clients post a request — equipment owners respond themselves. A dispatcher manually controls every send, so no request gets lost.",
-    hero_search_placeholder: "E.g. excavator or dig a trench",
+    hero_search_placeholder: "Equipment or task",
     hero_search_btn: "Search",
     hero_cta_client: "Find equipment",
     hero_cta_owner: "Rent out equipment",
@@ -4371,13 +4371,13 @@ export default function EquipmentMarketplace() {
       {role !== "dispatcher" && (
       <div className="sticky-cta">
         <span style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif", fontSize: 12.5, color: "#FFE6D0" }}>
-          {role === "owner" ? "Готові здати техніку?" : "Потрібна техніка зараз?"}
+          {role === "owner" ? (lang==="en"?"Ready to list?":lang==="ru"?"Готовы сдать технику?":"Готові здати техніку?") : (lang==="en"?"Need equipment?":lang==="ru"?"Нужна техника?":"Потрібна техніка зараз?")}
         </span>
         <button
           onClick={() => (role === "owner" ? openAddListing() : openRequestForm())}
           style={{ ...primaryBtn, padding: "9px 16px" }}
         >
-          {role === "owner" ? "Додати" : "Залишити заявку"}
+          {role === "owner" ? (lang==="en"?"Add":lang==="ru"?"Добавить":"Додати") : (lang==="en"?"Request a quote":lang==="ru"?"Оставить заявку":"Залишити заявку")}
         </button>
       </div>
       )}
