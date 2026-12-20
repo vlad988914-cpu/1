@@ -136,3 +136,37 @@ html:root, html body, #root .bg-base, #root .ss-bg, #root .ss, #root .lp-page {
 #site-assistant-panel button[style*="border-radius: 980px"]:hover {
   border-color: var(--tm-accent) !important;
 }
+
+#root .mat-catalog {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--tm-accent);
+  text-underline-offset: 4px;
+}
+@media (max-width: 899px) {
+  #root .ss-cap { background: rgba(21, 28, 34, .92); }
+  #root .ss-vignette, #root .sm-hero::before {
+    background: linear-gradient(180deg, #151c2240, transparent 30%, #151c22cc);
+  }
+  #root a[href="#budmaterialy"] {
+    display: block;
+    margin: 8px 0 0 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  #root :is(input, textarea, select), .mo-dialog :is(input, textarea, select),
+  #site-assistant-panel .ai-panel-input input {
+    min-width: 0;
+    font-size: 16px !important;
+  }
+  #root .hdr-nav button { min-height: 36px }
+  #site-assistant-panel button[style*="border-radius: 980px"] {
+    min-height: 36px;
+    font-size: 14px !important;
+  }
+}
+#root :is(input, textarea)::placeholder, .mo-dialog :is(input, textarea)::placeholder {
+  color: var(--tm-muted) !important;
+  opacity: 1;
+}

@@ -22,7 +22,7 @@ html body h1 {
 }
 html body h2::before { background: var(--tm-amber); box-shadow: none }
 html body :is(.bc, .mm, .sp, .credits, .lead, p, footer) { color: var(--tm-muted) }
-html body :is(.bc a, .back, .op, .mk i, footer a, .grid a:hover, summary:hover) {
+html body :is(.bc a, .back, .mk i, footer a, .grid a:hover, summary:hover) {
   color: var(--tm-accent);
   text-shadow: none;
 }
@@ -45,3 +45,9 @@ html body :is(.btn, .grid a, .chips a, .tags a):hover {
   box-shadow: none;
 }
 html body .btn + .btn { margin-top: 8px }
+html body .orow .op {
+  background: var(--tm-amber);
+  color: var(--tm-ink);
+  box-shadow: none;
+  text-shadow: none;
+}

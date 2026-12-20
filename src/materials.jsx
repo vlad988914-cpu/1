@@ -133,6 +133,9 @@ export function MaterialsSection({ lang, onOrder }) {
     <section id="budmaterialy" ref={ref} className="mat-section" data-scene aria-labelledby="mat-title">
       <h2 id="mat-title" className="mat-title">{ui.title}</h2>
       <p className="mat-lead">{ui.lead}</p>
+      <a className="mat-catalog" href="/budmaterialy/">
+        {lang === "ru" ? "Каталог стройматериалов" : lang === "en" ? "Building materials catalog" : "Каталог будматеріалів"} →
+      </a>
       {["zbv", "bulk"].map((group) => (
         <div key={group}>
           <h3 className="mat-group">{ui[group]}</h3>

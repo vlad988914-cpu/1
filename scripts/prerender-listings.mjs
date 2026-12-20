@@ -118,6 +118,7 @@ function homeStaticHtml(listings, prevLatest) {
 ${latestHtml}
 <h2>Техніка в каталозі</h2><ul>${cats}</ul>
 <h2><a href="/orenda/">Оренда техніки за містами</a></h2><ul>${orenda}</ul>
+<p><a href="/budmaterialy/">Будматеріали з доставкою</a></p>
 <p><a href="/orenda/ekskavator-mykolaiv/">Оренда екскаватора у Миколаєві</a></p>
 </main>`;
 }
