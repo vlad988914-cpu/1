@@ -3588,7 +3588,6 @@ export default function EquipmentMarketplace() {
               {lang==="en"?"Help me choose equipment":lang==="ru"?"Помогите подобрать технику":"Допоможіть підібрати техніку"}
             </button>
           </div>
-          <img src="/videos/cat-m320.jpg" alt="CAT M320" width="960" height="480" fetchpriority="high" />
         </section>
       )}
 

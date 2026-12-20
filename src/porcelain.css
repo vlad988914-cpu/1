@@ -71,8 +71,7 @@ html body > header, #root .sticky-header.steel-header, #root .sticky-cta {
   text-underline-offset:5px;
 }
 #root .steel-header :is(.steel-menu,.steel-call,.steel-account,.steel-bell) svg { color:var(--tm-text) }
-#root .tm-intro {border-bottom-color:var(--tm-line);padding-bottom:clamp(32px,4vw,58px)}
-#root .tm-intro > img {box-shadow:0 0 0 3px #fafbff,var(--relief);border-radius:22px}
+#root .tm-intro {border-bottom-color:var(--tm-line);padding-bottom:32px}
 #root :is(.tm-location,.tm-all),#root .light-cat-tile span {color:var(--tm-accent)}
 #root .tm-buttons {gap:16px}
 #root .tm-buttons > a {border-radius:999px!important}
@@ -273,4 +272,9 @@ html body main :is(.orow .t b,.mrow .mn,.orow .op),
   #root .tm-copy .tm-help, #root .sticky-cta > button {font-size:16px!important}
   #root .tm-copy .tm-buttons > * {font-size:14px!important}
   #root .tm-intro h1 {letter-spacing:-.032em!important}
+}
+
+@media (min-width: 900px) {
+  #root .tm-copy .tm-buttons {display:inline-flex;vertical-align:middle}
+  #root .tm-copy .tm-help {display:inline-flex;vertical-align:middle;margin:0 0 0 20px;width:340px}
 }

@@ -408,10 +408,9 @@ html, body { color-scheme: light; }
 #root .steel-header .steel-langs {gap:0}
 #root .steel-header .steel-langs button {min-width:36px!important;padding:0 7px!important}
 #root .tm-intro, #root .light-catalog {box-sizing:border-box;margin:auto;width:min(92%,1180px);font-family:Manrope,system-ui,sans-serif;color:#191b1e;text-align:left;background:transparent}
-#root .tm-intro {display:grid;grid-template-columns:1fr 1.08fr;gap:4%;align-items:center;padding:clamp(24px,3.5vw,54px) 0;border-bottom:1px solid #dbd9d4}
-.tm-intro>img {display:block;width:100%;height:100%;min-height:0;max-height:400px;object-fit:cover;object-position:52% center;border-radius:18px}
+#root .tm-intro {display:block;padding:clamp(24px,2.6vw,38px) 0;border-bottom:1px solid #dbd9d4}
 #root .tm-intro h1 {font:800 clamp(32px,3.75vw,50px)/1.09 Manrope,system-ui,sans-serif;letter-spacing:-.042em;margin:13px 0 16px;color:#17191b;text-transform:none;text-shadow:none;text-wrap:balance}
-#root .tm-intro p {font:500 clamp(16px,1.35vw,18px)/1.55 Manrope,system-ui,sans-serif;max-width:44ch;margin:0 0 22px;color:#45494d}
+#root .tm-intro p {font:500 clamp(16px,1.35vw,18px)/1.55 Manrope,system-ui,sans-serif;max-width:68ch;margin:0 0 22px;color:#45494d}
 #root .tm-location,#root .tm-help,#root .tm-all {display:inline-flex;align-items:center;gap:7px;background:none;border:0;padding:0;color:#943911;font:700 15px/1.4 Manrope,system-ui,sans-serif;text-decoration:none;cursor:pointer}
 #root .tm-help {color:#41454a;min-height:44px;margin:4px 0 -10px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#aba9a3}
 #root :is(.tm-location,.tm-help,.tm-all):hover {color:#a63800;text-decoration:underline;text-underline-offset:4px}
@@ -433,12 +432,9 @@ html, body { color-scheme: light; }
 @media(max-width:1000px){
   #root .steel-header .hdr-nav button {padding-inline:6px!important;font-size:14px!important}
   #root .tm-buttons>* {padding-inline:11px;font-size:15px}
-  #root .tm-intro {grid-template-columns:1.12fr 1fr;gap:3%}
 }
 @media(max-width:819px){
   #root .sticky-header.steel-header {padding:8px 4%!important}
-  #root .tm-intro {grid-template-columns:1fr;gap:20px}
-  #root .tm-intro>img {height:clamp(158px,46vw,300px);border-radius:13px}
   #root .tm-intro h1 {font-size:clamp(28px,7.5vw,40px);margin:9px 0 12px}
   #root .tm-intro p {margin-bottom:16px}
   #root .light-catalog-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
