@@ -456,3 +456,17 @@ body #site-assistant-panel.ai-panel .ai-panel-body button {min-height:36px;font-
 }
 /* під «Миколаїв та область» — другий рядок «Вся Україна» (посилання на /orenda/) */
 #root .tm-copy .tm-location.tm-ua { display: flex; width: max-content; margin-top: 4px; }
+
+/* Long regional names and wide display lettering at phone widths */
+@media(max-width:700px){
+  #root .section-divider .title {
+    min-width:0;white-space:normal!important;overflow-wrap:anywhere;
+    font-size:clamp(14px,4.2vw,18px)!important;line-height:1.35!important;
+    text-transform:none!important;letter-spacing:0!important;
+  }
+  html body main h1 {overflow-wrap:anywhere;hyphens:auto}
+  html body main table td,html body main table th {overflow-wrap:anywhere;white-space:normal}
+}
+@media(max-width:365px){
+  html body main h1 {font-size:clamp(19px,6.35vw,22px)!important}
+}
