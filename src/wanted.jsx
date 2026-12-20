@@ -25,7 +25,7 @@ function WantedCard({ item, index = 0, user, onRespond, onUnpublish, onSignIn })
   const days = daysInclusive(item.req_date_from, item.req_date_to);
   const isOwner = user && user.role === "owner";
   return (
-    <Plate className="mo-card-in" style={{ "--i": index, padding: 14, display: "flex", flexDirection: "column", gap: 8 }}>
+    <Plate className="mo-card-in wanted-card" style={{ "--i": index, padding: 14, display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <RoleTag kind="rent" />
@@ -100,7 +100,7 @@ export function WantedBoard({ items, user, onPublish, onRespond, onUnpublish, on
   const visible = shownAll ? list : list.slice(0, 6);
 
   return (
-    <div style={{ padding: "8px 24px 48px", maxWidth: 1100, margin: "0 auto" }}>
+    <div className="wanted-board" style={{ padding: "8px 24px 48px", maxWidth: 1100, margin: "0 auto" }}>
       <h2 style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif", fontSize: 24, textTransform: "none", margin: "0 0 6px" }}>
         {tx.title}
       </h2>
