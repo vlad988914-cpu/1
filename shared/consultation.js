@@ -31,7 +31,7 @@ export function nextQuestion(ctx, lang) {
   const type = ctx.types?.[0];
   if (!type && !job.test(s)) return line("Яку роботу треба виконати?", "Какую работу нужно выполнить?", "What work do you need done?");
   if (!ctx.region) return line("У якому місті об’єкт?", "В каком городе объект?", "Which city is the site in?");
-  if (!when.test(s)) return line("На коли потрібна техніка?", "На какую дату нужна техника?", "When do you need the equipment?");
+  if (!ctx.calendarDate && !when.test(s)) return line("На коли потрібна техніка?", "На какую дату нужна техника?", "When do you need the equipment?");
   if (pit.test(s) && !ctx.volume) {
     const {length,width,depth} = excavationDimensions(s);
     if (length && width && !depth) return line("Яка глибина в метрах?", "Какая глубина в метрах?", "What is the depth in metres?");
