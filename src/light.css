@@ -460,3 +460,23 @@ html, body { color-scheme: light; }
   #root .tm-buttons>* {flex-basis:100%}
   #root .light-cat-tile h3 {font-size:13px}
 }
+
+/* Let the account controls wrap inside the sticky bar. */
+#root .ss-intro .tm-search-heading {font-size:clamp(26px,2.65vw,36px)!important;line-height:1.14!important}
+#root .ss-intro .glass-cta {text-transform:none!important}
+#root .mo-dialog label, #root .mo-dialog label>span {font-size:14px!important;letter-spacing:0!important}
+#root .mo-dialog {border-radius:16px!important}
+#root .sticky-cta button,#root .ss-intro form .glass-cta {background:#ff893f!important;color:#1c1c1b!important;border-radius:10px!important}
+@media(max-width:819px){
+  #root .steel-header[data-menu-open="true"] {max-height:85dvh;overflow-y:auto}
+  #root .steel-header[data-menu-open="true"] .hdr-nav {flex-wrap:wrap!important;justify-content:space-between;min-width:0;gap:8px}
+  #root .steel-header .hdr-nav .steel-roles {box-sizing:border-box;min-width:0}
+  #root .steel-header .hdr-nav .steel-account {flex:1 1 110px;overflow-wrap:anywhere}
+  #root .steel-header .hdr-nav .steel-langs {flex:none}
+  #root .steel-header .hdr-nav .steel-langs button {min-width:40px!important}
+  #root .steel-header .hdr-nav button {height:auto!important;min-height:44px}
+}
+@media(max-width:440px){
+  #root .sticky-cta>span {display:none!important}
+  #root .sticky-cta>button {flex:1;min-height:48px}
+}
