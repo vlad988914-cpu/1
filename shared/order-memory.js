@@ -68,6 +68,7 @@ function prompt(d,ru) {
   if (d.material && !d.total) return say("Яка кількість і одиниця виміру?","Какое количество и единица измерения?");
   if (d.types[0]==="Автовишка" && !d.height) return say("Яка робоча висота?","Какая рабочая высота?");
   if (d.kind==="lift") {
+    if (d.demolition && !d.structure) return say("З якого матеріалу будівля?","Из чего построено здание?");
     if (d.total?.unit!=="т") return say("Яка маса вантажу?","Сколько весит груз?");
     if (!d.radius) return say("Який потрібен виліт стріли?","Какой нужен вылет стрелы?");
   }
@@ -191,7 +192,7 @@ export function orderTurn(text,ctx,lang) {
     ["cargo",/[гґ]рунт\p{L}*|песок|пісок|смітт\p{L}*|мусор\p{L}*|щеб\p{L}*|контейнер\p{L}*|фундамент\p{L}*|гараж|будинок|будівл\p{L}*|дома?(?!\p{L})|склад/iu]
   ]) {
     const hit=text.match(re);
-    if(hit && (key!=="structure" || d.kind==="demolition")) d[key]=hit[0];
+    if(hit && (key!=="structure" || d.kind==="demolition" || d.demolition)) d[key]=hit[0];
   }
   if (d.material && mat?.condition) d.condition=mat.condition;
   if (d.material && /^\d+$/.test(mat?.quantity||"")) d.total=amount(mat.quantity,"шт");
