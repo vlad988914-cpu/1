@@ -166,3 +166,42 @@ html body main :is(a,button,summary):focus-visible {outline:3px solid #865000!im
 @media(prefers-reduced-motion:reduce) {
   #root :is(.tm-buttons>*,.tm-help,.hero-pill,.light-cat-tile), html body a.btn {transition:none;transform:none!important}
 }
+
+/* The pre-rendered home page and model listings also render before React loads. */
+#root > main[style], html body main :is(.orow .t b, .mrow .mn, .mrow td, .orow .sp i b, .grid a, details[open] summary) {
+  color:var(--tm-text)!important;
+  -webkit-text-fill-color:currentColor!important;
+  text-shadow:none!important;
+}
+html body main :is(.orow .mb,.mrow .mb,.mrow .ms,.mrow td:first-child,.shot figcaption,p.ms,.tags li,.credits,.soon) {
+  color:var(--tm-muted)!important;
+}
+#root > main[style] a,html body main :is(.orow .mm,.mrow .mm,.rev footer,.soon svg),html body main .grid a::after {
+  color:var(--tm-accent)!important;
+  text-shadow:none!important;
+}
+html body main :is(.mrow .mk i,.orow .sp i,.tags li) {
+  background:#e6e9ef!important;
+  color:#363b42!important;
+  border-color:#cdd2db!important;
+}
+html body main :is(.avail,.avail a) {color:#12603b!important}
+html body main :is(.orow .t b,.mrow .mn,.op,h2,h3) {
+  font-family:Manrope,system-ui,sans-serif;
+  letter-spacing:-.02em;
+}
+html body main :is(.grid a,.orow,.mrow) {transition:box-shadow .18s ease,transform .18s ease}
+html body main :is(.grid a,.orow,.mrow):hover {border-color:#c8ccd4!important}
+html body main :is(.mrow,.orow) .mm {letter-spacing:normal!important}
+#root .mo-dialog form button.btn-premium-hover[type="submit"] {
+  color:var(--tm-ink)!important;
+  background:var(--gold)!important;
+  border-radius:999px!important;
+  box-shadow:var(--gold-key)!important;
+  font-weight:800!important;
+  min-height:48px;
+}
+#root .mo-dialog [role="alert"] span {color:#922516!important}
+#site-assistant-panel .ai-panel-input {padding:5px;gap:5px}
+#site-assistant-panel .ai-panel-input button {border-radius:12px!important}
+#site-assistant-panel .ai-panel-input input:focus-visible {outline-offset:-2px!important}

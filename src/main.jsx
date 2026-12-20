@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import EquipmentMarketplace from "./EquipmentMarketplace.jsx";
 import "./graphite.css";
 import "./light.css";
+import "./porcelain.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
@@ -14,4 +15,3 @@ ReactDOM.createRoot(document.getElementById("root")).render(
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
-import "./porcelain.css";
