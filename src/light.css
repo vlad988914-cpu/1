@@ -61,7 +61,7 @@ html, body { color-scheme: light; }
 /* High-priority category shelf: four cards on desktop, two readable columns on mobile. */
 #root .light-catalog {
   background: #f6f5f2;
-  color: #212325;
+  color: var(--tm-text);
   padding: clamp(28px,4vw,54px) max(16px,calc((100% - 1160px) / 2));
   text-align: center;
   font-family: Manrope, system-ui, sans-serif;
@@ -72,27 +72,27 @@ html, body { color-scheme: light; }
   letter-spacing: .13em; text-transform: uppercase;
 }
 #root .light-catalog-intro h2 {
-  color: #212325 !important;
+  color: var(--tm-text) !important;
   font-size: clamp(26px,4vw,43px);
-  line-height: 1.12; font-weight: 800; letter-spacing: -.025em;
+  line-height: 1.16; font-weight: 800; letter-spacing: -.015em;
   margin: 8px 0 10px; text-shadow: none;
 }
 #root .light-catalog-intro p {
-  color: #4d5052;
-  font-size: 16px; line-height: 1.55; margin: 0 auto clamp(20px,3vw,32px);
+  color:var(--tm-muted);
+  font-size: 16px; font-weight: 500; line-height: 1.55; margin: 0 auto clamp(20px,3vw,32px);
 }
 .light-catalog-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
 #root .light-cat-tile {
   display:flex; flex-direction:column; min-width:0;
   border:1px solid #e2dfda; border-radius:10px;
-  background:white; color:#212325; text-decoration:none; text-align:left;
+  background:white; color:var(--tm-text); text-decoration:none; text-align:left;
   overflow:hidden; box-shadow: 0 6px 18px #2525230d;
   transition: border-color .18s ease, box-shadow .18s ease;
 }
 #root .light-cat-tile:hover { border-color:#da8054; box-shadow:0 8px 22px #25252317; }
 .light-cat-tile img { display:block; width:100%; height:auto; aspect-ratio:5/3; object-fit:cover; background:#ece9e2; }
 .light-cat-tile div { padding:14px 16px; flex:1; display:flex; flex-direction:column; justify-content:space-between; gap:7px; }
-#root .light-cat-tile h3 { color:#212325 !important; font:800 clamp(15px,1.5vw,20px)/1.2 Manrope,system-ui,sans-serif; text-transform:none; margin:0; overflow-wrap:anywhere; }
+#root .light-cat-tile h3 { color:var(--tm-text) !important; font:800 clamp(16px,1.5vw,20px)/1.25 Manrope,system-ui,sans-serif; text-transform:none; margin:0; overflow-wrap:anywhere; }
 .light-cat-tile span { color:#a43a12; font-size:14px; font-weight:800; }
 #root .light-catalog-all {
   display:inline-flex; align-items:center; gap:10px; justify-content:center;
@@ -127,7 +127,7 @@ html, body { color-scheme: light; }
 #site-assistant-panel :is(button,.ai-panel-call) {
   font-family: Manrope, system-ui, sans-serif !important;
 }
-#site-assistant-panel :is(.ai-panel-cta button,.ai-panel-voice-action,.ai-panel-close) { color: #212325 !important; }
+#site-assistant-panel :is(.ai-panel-cta button,.ai-panel-voice-action,.ai-panel-close) { color: var(--tm-text) !important; }
 #site-assistant-panel .ai-panel-cta button:last-child {
   background: var(--tm-amber)!important; border-color:var(--tm-amber)!important; color:var(--tm-ink)!important;
 }
@@ -138,4 +138,14 @@ html, body { color-scheme: light; }
 /* Reserve a corner for the fixed chat launcher instead of covering the last card's link. */
 @media (max-width:700px) {
   #root .light-cat-tile { scroll-margin-bottom: 130px; }
+}
+
+
+/* Dense, dark lettering on light surfaces, without losing Cyrillic glyphs. */
+#root .light-catalog-intro h2 { font-family: Manrope, system-ui, sans-serif; }
+#root .mo-dialog form label { color: var(--tm-text) !important; font-weight: 600; }
+#root .mo-dialog form :is(input,select,textarea) { font-weight: 500; }
+#root .mo-dialog > div > div > button[aria-label="Закрити"] {
+  font-family: Manrope,system-ui,sans-serif;
+  min-width: 44px; min-height: 44px; color: var(--tm-text) !important;
 }
