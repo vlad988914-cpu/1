@@ -1,4 +1,5 @@
 import { orderTurn } from "../shared/order-memory.js";
+import { slabHandlingTurn } from "../shared/slab-handling.js";
 import { consult, nextQuestion } from "../shared/consultation.js";
 import { AdConsent, AdOutcomes, currentClick, enabled as adOutcomesEnabled } from "./AdOutcomes.jsx";
 import { trackLead, trackSignup, trackCall } from "./track.js";
@@ -5582,6 +5583,14 @@ function AiAssistant({ onRegisterEquipment, starter, lang, user, onPrefillReques
       if (support?.urgent || faq?.urgent) {
         emit(support?.urgent ? support.text : faq.text, { options: ["Інша задача"] });
         return;
+      }
+      if (intent !== "owner" && !support && !faq && !["outside","earth","unit"].includes(flow)) {
+        const lifting = slabHandlingTurn(matchingText, ctx, language);
+        if (lifting) {
+          setCtx(lifting.ctx);
+          emit(lifting.reply + (quoteAsked ? " " + quote : "") + availabilityNote, { options: availableOptions, intent: "request" });
+          return;
+        }
       }
       if ((!isChip || (ctx.order && quoteAsked)) && !intent && !support && !faq && !["outside","earth","unit"].includes(flow)) {
         const turn = orderTurn(matchingText, ctx, language);
