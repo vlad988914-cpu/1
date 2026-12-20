@@ -328,6 +328,12 @@ const TRANSLATIONS = {
   },
 };
 
+function moveFooterLight(event) {
+  const mark = event.currentTarget;
+  const { left, width } = mark.getBoundingClientRect();
+  if (width) mark.style.setProperty("--light-x", Math.max(0, Math.min(100, (event.clientX - left) * 100 / width)) + "%");
+}
+
 function useTranslate(lang) {
   return (key) => TRANSLATIONS[lang]?.[key] ?? TRANSLATIONS.uk[key] ?? key;
 }
@@ -3995,7 +4001,11 @@ export default function EquipmentMarketplace() {
             {t("footer_dispatcher")}
           </button>
         </div>
-        <div className="footer-mark" aria-hidden="true">ТЕХМАЙДАНЧИК</div>
+        <div
+          className="footer-mark" aria-hidden="true"
+          onPointerMove={moveFooterLight}
+          onPointerDown={moveFooterLight}
+        >ТЕХМАЙДАНЧИК</div>
       </footer>
 
       {modelId && findModel(modelId) && (
