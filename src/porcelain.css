@@ -205,3 +205,72 @@ html body main :is(.mrow,.orow) .mm {letter-spacing:normal!important}
 #site-assistant-panel .ai-panel-input {padding:5px;gap:5px}
 #site-assistant-panel .ai-panel-input button {border-radius:12px!important}
 #site-assistant-panel .ai-panel-input input:focus-visible {outline-offset:-2px!important}
+
+/* Compact, mixed-case UI labels. Preserve the display face of the wordmark. */
+:root {
+  --ui-type: Inter, "SF Pro Text", -apple-system, "Segoe UI", Arial, sans-serif;
+  --ui-tracking: -.018em;
+}
+html body, html body main, html body footer,
+html body main :is(h1,h2,h3,h4,p,a,summary,li,td,span,b,i),
+html body :is(.btn,.back,.bc), html body footer a,
+#root :is(button,input,textarea,select,option,label,summary,p,li,h1,h2,h3,h4,dt,dd,td),
+#root :is(a,span,div)[style*="font-family"]:not(.tm-wordmark),
+#root :is(.tm-copy,.tm-buttons,.tm-location,.tm-all,.mat-catalog,.ss-title,.cat-name,.section-divider .title),
+#root .steel-header :is(button,a:not(.tm-wordmark)),
+#root .tm-copy :is(.tm-help,.tm-primary,.tm-buttons a),
+#root .light-cat-tile h3, #root .ss-intro .tm-search-heading,
+#root :is(.mo-dialog,.mat-card,.wt-grid) :is(h2,h3,h4),
+#site-assistant-panel, #site-assistant-panel :is(button,input,span,a,div,p) {
+  font-family:var(--ui-type)!important;
+  font-optical-sizing:auto;
+}
+#root .tm-intro h1,html body main h1 {
+  font-weight:700!important;
+  letter-spacing:-.038em!important;
+  line-height:1.11;
+  text-wrap:balance;
+}
+html body main :is(h2,h3),#root :is(.light-catalog-intro h2,.tm-search-heading,.wt-title,.mat-title,.cat-title,.section-divider .title),
+#root .ss-intro .tm-search-heading,#root .mo-dialog h2 {
+  font-weight:700!important;
+  letter-spacing:-.028em!important;
+  line-height:1.2!important;
+}
+#root .tm-intro p,html body main p,#root :is(.mat-lead,.wt-lead,.faq-answer,.ss-text),
+#site-assistant-panel .ai-bubble {
+  font-weight:400!important;
+  letter-spacing:-.012em!important;
+  line-height:1.53!important;
+}
+#root .tm-copy .tm-buttons > *,#root .tm-copy .tm-help,
+#root .hdr-nav button,#root .sticky-cta button,#root .steel-header .steel-mobile-tools a,
+#root .ss-intro form .glass-cta,#root .mo-dialog form button.btn-premium-hover[type="submit"],
+#root :is(.ss-cta,.mat-order,.tm-location,.tm-all,.hero-pill,.faq-question),
+html body :is(.btn,.back),html body main :is(summary,.grid a),
+#site-assistant-panel :is(button,.ai-panel-call) {
+  font-weight:500!important;
+  letter-spacing:var(--ui-tracking)!important;
+  line-height:1.28!important;
+  text-transform:none!important;
+  text-shadow:none!important;
+}
+#root .tm-copy .tm-buttons .tm-primary,#root .tm-copy .tm-help,
+#root .steel-header button[aria-pressed="true"],#root .sticky-cta > button,
+#root .light-cat-tile h3,html body .btn:not(.o),
+html body main :is(.orow .t b,.mrow .mn,.orow .op),
+#site-assistant-panel .ai-panel-cta button:last-child {
+  font-weight:600!important;
+  letter-spacing:-.022em!important;
+}
+#root .mo-dialog form label, #root .mo-dialog form label > span,
+#root :is(input,select,textarea),#site-assistant-panel .ai-panel-input input {
+  font-weight:400!important;
+  letter-spacing:-.01em!important;
+}
+#root .tm-buttons a[href^="tel:"],html body main :is(.op,td) {font-variant-numeric:tabular-nums}
+@media (max-width:600px) {
+  #root .tm-copy .tm-help, #root .sticky-cta > button {font-size:16px!important}
+  #root .tm-copy .tm-buttons > * {font-size:14px!important}
+  #root .tm-intro h1 {letter-spacing:-.032em!important}
+}

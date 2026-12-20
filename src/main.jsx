@@ -1,3 +1,4 @@
+import "./inter.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import EquipmentMarketplace from "./EquipmentMarketplace.jsx";
