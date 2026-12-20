@@ -382,10 +382,54 @@ html, body { color-scheme: light; }
   text-decoration: underline;
   text-underline-offset:.2em;
 }
+/* Decorative footer lettering, independent of the header logo. */
+#root .site-footer { container-type: inline-size; }
 #root .site-footer .footer-mark {
-  color: #7d5c42;
+  position:relative;
+  width:fit-content;
+  margin:clamp(24px,3vw,46px) auto 0;
+  padding:.08em 0;
+  overflow:visible;
+  font-family:Inter,Manrope,system-ui,sans-serif!important;
+  font-size:min(9vw,146px);
+  font-size:min(10.6cqi,146px);
+  font-weight:600;
+  line-height:1.12;
+  letter-spacing:-.055em;
+  pointer-events:auto;
+  color:#25262a;
   background:none;
   -webkit-text-fill-color:currentColor;
+}
+#root .site-footer .footer-mark::before,
+#root .site-footer .footer-mark::after {
+  content:"ТЕХМАЙДАНЧИК";
+  position:absolute;
+  inset:0;
+  padding:inherit;
+  pointer-events:none;
+  opacity:0;
+  background:radial-gradient(ellipse 26% 135% at var(--light-x,75%) 55%,
+    #fff1a4 0%,#ffb215 19%,#ff7900 42%,#eb5903 59%,#a1400e 80%,transparent 100%);
+  background-clip:text;
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  transition:opacity .38s ease;
+}
+#root .site-footer .footer-mark::before {filter:blur(.1em)}
+#root .site-footer .footer-mark:active::after {opacity:1;transition:none}
+#root .site-footer .footer-mark:active::before {opacity:.75;transition:none}
+@media (any-hover:hover) {
+  #root .site-footer .footer-mark:hover::after {opacity:1;transition-duration:.14s}
+  #root .site-footer .footer-mark:hover::before {opacity:.72;transition-duration:.18s}
+}
+@media (prefers-reduced-motion:reduce) {
+  #root .site-footer .footer-mark::before,
+  #root .site-footer .footer-mark::after {transition:none;background-position:center;--light-x:55%}
+}
+@media (forced-colors:active) {
+  #root .site-footer .footer-mark::before,
+  #root .site-footer .footer-mark::after {display:none}
 }
 #root #how-it-works .mo-step:nth-child(1) { --step-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%204h16v12H9l-5%204z%20M8%208h8%20M8%2012h5%22%2F%3E%3C%2Fsvg%3E"); }
 #root #how-it-works .mo-step:nth-child(2) { --step-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%2011v8a2%202%200%200%201-2%202H6a2%202%200%200%201-2-2V5a2%202%200%200%201%202-2h8%20M8%2013l3%203%209-10%22%2F%3E%3C%2Fsvg%3E"); }
