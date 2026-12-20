@@ -8,3 +8,29 @@ html body :is(.box, .grid a, .mrow, .orow, .work, .mat, details, .soon) {
 }
 html body .btn:not(.o) { background: #e66b2e; border-color: #e66b2e; color: #20150e; }
 html body .btn:not(.o):hover { background: #f07e45; border-color: #a43a12; }
+
+/* Old material/rental templates set pale text and links explicitly. */
+html body > header {
+  background: #232426 !important;
+  border-color: #434448 !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html body > header a.logo {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+html body > header a.logo b {
+  background: none !important;
+  color: #ff9a66 !important;
+  -webkit-text-fill-color: #ff9a66 !important;
+}
+html body main :is(p,li,dt,dd,figcaption,.lead,.credits) {
+  color: var(--tm-muted) !important;
+  opacity: 1;
+}
+html body main a:not(.btn) { color: var(--tm-accent); }
+html body main :is(li,p,dd) a:not(.btn),
+html body :is(footer,.bc) a:not(.btn) { color: var(--tm-accent) !important; }
+html body main ol li::marker { color: var(--tm-accent) !important; }
+html body main :is(h2,h3,summary) { scroll-margin-top: 108px; }

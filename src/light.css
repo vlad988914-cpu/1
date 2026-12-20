@@ -149,3 +149,83 @@ html, body { color-scheme: light; }
   font-family: Manrope,system-ui,sans-serif;
   min-width: 44px; min-height: 44px; color: var(--tm-text) !important;
 }
+
+/* Light-mode regression fixes: the older animated sections used white and gold text. */
+#root > div { color: var(--tm-text) !important; }
+#root [data-scene] {
+  opacity: 1 !important;
+  translate: none !important;
+  scale: none !important;
+}
+#root [data-scene] :is(h1,h2,h3) {
+  color: var(--tm-text) !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+  filter: none !important;
+  text-shadow: none !important;
+}
+#root [data-scene] :is(p,li), #root .visitor-examples > span {
+  color: var(--tm-muted) !important;
+  text-shadow: none !important;
+}
+#root [data-scene] :is(a[style*="color: rgb(255, 217, 168)"],a[href="/orenda/#oblasti"],a[href="#budmaterialy"]) {
+  color: var(--tm-accent) !important;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .2em;
+}
+#root #how-it-works { scroll-margin-top: 96px; border-color: var(--tm-line) !important; }
+#root #how-it-works .mo-steps::before { display: none; }
+#root #how-it-works .mo-step {
+  color: var(--tm-text);
+  padding: 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--tm-line);
+  border-radius: 10px;
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+}
+#root #how-it-works .mo-step > div:first-child {
+  color: var(--tm-accent) !important;
+  font-size: 14px !important;
+  font-weight: 800;
+}
+#root #how-it-works .mo-step > div:last-child {
+  color: var(--tm-text) !important;
+  font-size: 16px !important;
+}
+#root #how-it-works .mo-dash { background: var(--tm-accent) !important; transform: none; }
+#root :is(.mo-stat b,.mo-stat span,.site-footer span,.site-footer li) {
+  color: var(--tm-text) !important;
+}
+#root :is(.sm-card,.ss-cap) .ss-specs :is(b,dd,.ss-unit) {
+  color: var(--tm-text) !important;
+  text-shadow: none !important;
+}
+#root :is(.sm-card,.ss-cap) :is(.ss-specs dt,.ss-note) {
+  color: var(--tm-muted) !important;
+}
+#root .ss-spec-row { border-color: var(--tm-line); }
+
+/* The phone's chat launcher now shares the action bar instead of blocking links. */
+@media (max-width: 680px) {
+  #root .sticky-cta {
+    padding-right: calc(76px + env(safe-area-inset-right, 0px)) !important;
+    gap: 8px;
+    box-shadow: 0 -3px 12px #2324261c;
+  }
+  #root .sticky-cta > span { line-height: 1.25; }
+  #root .sticky-cta > button { min-height: 48px; }
+  #root:has(.sticky-cta) .visitor-ai-fab {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  html { scroll-padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 360px) {
+  #root .sticky-cta > span { display: none; }
+  #root .sticky-cta > button { width: 100%; }
+}
+/* The inline excavator specs remain visible; the small floating video obscured them. */
+@media (max-width: 899px) {
+  body > .oc { display: none !important; }
+}
