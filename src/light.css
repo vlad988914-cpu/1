@@ -225,9 +225,10 @@ html, body { color-scheme: light; }
   #root .sticky-cta > span { display: none; }
   #root .sticky-cta > button { width: 100%; }
 }
-/* The inline excavator specs remain visible; the small floating video obscured them. */
+/* Телефон: кутовий екскаватор, що обертається при прокрутці, лишається (його прибрали випадково).
+   Блок «Як це працює» більше не заходить на 56 px вгору — інакше світлий фон закриває кнопку в картці «Кабіна». */
 @media (max-width: 899px) {
-  body > .oc { display: none !important; }
+  #root #how-it-works { margin-top: 0 !important; padding-top: 48px !important; }
 }
 
 /* Warm paper and amber enamel, based on the reference's raised process markers. */
