@@ -1,0 +1,14 @@
+:root {
+  --tm-bg: #151c22;
+  --tm-panel: #20292f;
+  --tm-line: #47535a;
+  --tm-text: #f8f8f4;
+  --tm-muted: #c6cfd3;
+  --tm-amber: #ffb630;
+  --tm-accent: #ffbe47;
+  --tm-ink: #201803;
+}
+html body :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--tm-accent) !important;
+  outline-offset: 3px;
+}

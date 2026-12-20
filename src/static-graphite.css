@@ -1,0 +1,53 @@
+html:root, html body {
+  background: var(--tm-bg);
+  color: var(--tm-text);
+}
+html body::before, html body::after, html body .btn::before { display: none }
+html body :is(header, footer, .box, .grid a, .mrow, .orow, .work, .mat, details, .soon) {
+  background: var(--tm-panel);
+  border-color: var(--tm-line);
+  box-shadow: none;
+}
+html body :is(.logo, h1, h2, h3, .mn, summary) {
+  background: none;
+  color: var(--tm-text);
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+  animation: none;
+}
+html body h1 {
+  font: 800 clamp(26px, 3.6vw, 38px)/1.16 Manrope, system-ui, sans-serif;
+  letter-spacing: -.025em;
+  margin: 16px 0;
+}
+html body h2::before { background: var(--tm-amber); box-shadow: none }
+html body :is(.bc, .mm, .sp, .credits, .lead, p, footer) { color: var(--tm-muted) }
+html body :is(.bc a, .back, .mk i, footer a, .grid a:hover, summary:hover) {
+  color: var(--tm-accent);
+  text-shadow: none;
+}
+html body .btn {
+  background: var(--tm-amber);
+  color: var(--tm-ink);
+  border-color: var(--tm-amber);
+  border-radius: 9px;
+  box-shadow: none;
+  text-shadow: none;
+}
+html body :is(.btn.o, .chips a, .tags a) {
+  background: var(--tm-panel);
+  border-color: var(--tm-line);
+  color: var(--tm-text);
+  box-shadow: none;
+}
+html body :is(.btn, .grid a, .chips a, .tags a):hover {
+  border-color: var(--tm-accent);
+  box-shadow: none;
+}
+html body .btn + .btn { margin-top: 8px }
+html body .orow .op {
+  background: var(--tm-amber);
+  color: var(--tm-ink);
+  box-shadow: none;
+  text-shadow: none;
+}

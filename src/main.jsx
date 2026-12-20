@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import EquipmentMarketplace from "./EquipmentMarketplace.jsx";
+import "./graphite.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
