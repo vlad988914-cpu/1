@@ -50,7 +50,6 @@ html:root, html body, #root .bg-base, #root .ss-bg, #root .ss, #root .lp-page {
   color: var(--tm-accent) !important;
   text-shadow: none !important;
 }
-#root .sm-hero-in { background: rgba(21,28,34,.9) !important; box-shadow: none }
 #root .ss-rail-fill, #root .hdr-nav > div:first-child > div:first-child {
   background: var(--tm-amber) !important;
   box-shadow: none !important;
@@ -113,4 +112,27 @@ html:root, html body, #root .bg-base, #root .ss-bg, #root .ss, #root .lp-page {
   background: var(--tm-amber) !important;
   color: var(--tm-ink) !important;
   border-color: var(--tm-amber) !important;
+}
+
+/* Mobile action bar and quick replies use separate controls. */
+#root .sticky-cta {
+  background: var(--tm-panel);
+  border-color: var(--tm-line);
+  box-shadow: 0 -4px 16px #0003;
+}
+#root .sticky-cta span { color: var(--tm-text) !important }
+#root .sm-hero .sm-hero-in.ss-intro {
+  background: var(--tm-bg) !important;
+  border-color: var(--tm-line);
+}
+#site-assistant-panel button[style*="border-radius: 980px"] {
+  background: var(--tm-panel) !important;
+  color: var(--tm-text) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  border-color: #71818b !important;
+  border-radius: 9px !important;
+}
+#site-assistant-panel button[style*="border-radius: 980px"]:hover {
+  border-color: var(--tm-accent) !important;
 }

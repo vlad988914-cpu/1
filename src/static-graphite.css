@@ -44,3 +44,4 @@ html body :is(.btn, .grid a, .chips a, .tags a):hover {
   border-color: var(--tm-accent);
   box-shadow: none;
 }
+html body .btn + .btn { margin-top: 8px }
