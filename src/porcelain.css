@@ -424,3 +424,6 @@ body #site-assistant-panel.ai-panel .ai-panel-body button {min-height:36px;font-
 #root .dp-root :is([style*="color: rgb(255, 230, 208)"], [style*="color: rgb(255, 211, 176)"], [style*="color: rgb(255, 227, 189)"]):not([style*="background: rgb("], [style*="background: linear"], [style*="background: rgba(20, 8, 3"], .av-cal *) { color: var(--tm-muted) !important; }
 #root :is(.dp-root, .mo-dialog) :is([style*="color: rgb(191, 245, 212)"], [style*="color: rgb(185, 246, 202)"], [style*="color: rgb(124, 240, 174)"]):not([style*="background: rgb("], [style*="background: linear"], [style*="background: rgba(20, 8, 3"], .av-cal *) { color: #1c6b42 !important; }
 #root :is(.dp-root, .mo-dialog) :is([style*="color: rgb(255, 194, 194)"], [style*="color: rgb(255, 185, 185)"]):not([style*="background: rgb("], [style*="background: linear"], [style*="background: rgba(20, 8, 3"], .av-cal *) { color: #a31515 !important; }
+
+/* під «Миколаїв та область» — другий рядок «Вся Україна» (посилання на /orenda/) */
+#root .tm-copy .tm-location.tm-ua { display: flex; width: max-content; margin-top: 4px; }
