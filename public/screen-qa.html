@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf-8><title>Viewport QA</title><style>body{margin:0;background:#bbb;font:12px Arial}main{display:flex;gap:6px}iframe{border:0;flex:none}output{display:block;height:32px;max-width:300px}</style><main></main><script>
+const set=new URLSearchParams(location.search),route=['/','/katalog/','/katalog/ekskavatory/','/orenda/ekskavator-mykolaiv/','/budmaterialy/','/?request=1&quote=1','/katalog/katky/bomag-bw-213-d-5/'][+set.get('p')]||'/';
+for(const width of (set.has('wide')?[820,900,1024,1280,1440,1920]:[320,375,390,414,600,680,768])){
+const frame=document.createElement('iframe'),parent=document.createElement('section'),out=document.createElement('output');
+frame.width=width;frame.height=width>=820?760:844;frame.src=route;frame.title=String(width);parent.append(out,frame);document.querySelector('main').append(parent);
+frame.onload=()=>{setInterval(()=>{const d=frame.contentDocument;if(!d)return;
+const list=q=>[...d.querySelectorAll(q)].filter(e=>e.offsetWidth);
+const bad=list('header,nav,button,a,h1,h2,h3,.ai-panel,.ai-panel-header,.tm-buttons,.cat-card,.mo-dialog,.sticky-cta,.cat-count,.cat-go,.ai-panel-cta').filter(e=>e.scrollWidth>e.clientWidth+2&&e.clientWidth>0).map(e=>e.className||e.tagName);
+const heights=list('header,.tm-buttons,.tm-help,.light-catalog,.visitor-ai-fab,.ai-panel,.ai-panel-scroll,.mo-dialog').map(e=>e.offsetHeight);
+out.textContent=[width,d.documentElement.clientWidth,d.documentElement.scrollWidth,heights.join(','),d.fonts.check('16px Inter'),[...new Set(bad)].join(' ')].join(' / ')},900)}
+}</script>
