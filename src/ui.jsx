@@ -267,7 +267,7 @@ export function RoleTag({ kind, style }) {
 }
 
 // Повноекранна сторінка поверх каталогу (картка техніки): верхня панель «Назад», зручно на телефоні.
-export function PageShell({ children, onClose, title, crumb }) {
+export function PageShell({ children, onClose, title, crumb, className = "" }) {
   const backText = useTx().back;
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -279,7 +279,7 @@ export function PageShell({ children, onClose, title, crumb }) {
     return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", onKey); };
   }, []);
   return (
-    <div className="lp-page" role="dialog" aria-modal="true" aria-label={title}>
+    <div className={`lp-page${className ? " " + className : ""}`} role="dialog" aria-modal="true" aria-label={title}>
       <div className="lp-bar">
         <button type="button" className="lp-back" onClick={onClose}>
           <span aria-hidden="true">←</span> {backText}

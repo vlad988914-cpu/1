@@ -12,13 +12,13 @@
 .mat-name { margin: 0; font: 600 17px/1.25 'Unbounded', 'Manrope', sans-serif; letter-spacing: -.01em; color: #fff; }
 .mat-desc { margin: 0; font-size: 13px; line-height: 1.5; color: #FFE6D0; }
 .mat-cond { display: flex; gap: 6px; margin-top: auto; }
-.mat-cond button { min-height: 34px; padding: 6px 14px; border-radius: 980px; border: 1px solid rgba(255,226,190,.35); background: transparent; color: #FFE6D0; font: 600 12.5px/1 'Manrope', sans-serif; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.mat-cond button { min-height: 40px; padding: 6px 14px; border-radius: 980px; border: 1px solid rgba(255,226,190,.35); background: transparent; color: #FFE6D0; font: 600 12.5px/1 'Manrope', sans-serif; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
 .mat-cond button[aria-pressed="true"] { background: #FFE3BD; border-color: #FFE3BD; color: #2A0E03; }
 .mat-order { width: 100%; min-height: 44px; border: 0; border-radius: 980px; background: linear-gradient(135deg, #FFB81C, #FF7A1F); color: #2A0E03; font: 700 14px/1 'Manrope', sans-serif; cursor: pointer; transition: box-shadow .25s, transform .25s; }
 .mat-order:hover { transform: translateY(-1px); box-shadow: 0 12px 26px -10px rgba(255,120,30,.95); }
 .mat-order:active { transform: scale(.98); }
 .mat-cond button:focus-visible, .mat-order:focus-visible, .mat-credits a:focus-visible { outline: 2px solid #FFE3BD; outline-offset: 2px; }
-.mat-credits { margin: 14px 0 0; font-size: 11px; line-height: 1.6; color: rgba(255,230,208,.75); }
+.mat-credits { margin: 14px 0 0; font-size: 12px; line-height: 1.6; color: rgba(255,230,208,.75); }
 .mat-credits a { color: inherit; text-decoration: underline; }
 @media (hover: hover) and (pointer: fine) {
   .mat-card:hover { transform: translateY(-5px); border-color: rgba(255,184,28,.85); box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 26px 46px -22px rgba(255,120,30,.9); }

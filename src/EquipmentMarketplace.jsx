@@ -949,8 +949,9 @@ const CARD_VIDEOS = {
 };
 function HoverVideo({ src, poster }) {
   const ref = useRef(null);
+  const [live, setLive] = useState(false);
   const play = () => { const v = ref.current; if (v && v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } };
-  const stop = () => { const v = ref.current; if (v && !v.paused) v.pause(); };
+  const stop = () => { const v = ref.current; if (v && !v.paused) v.pause(); setLive(false); };
   useEffect(() => {
     const v = ref.current;
     const noHover = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(hover: none)").matches;
@@ -964,8 +965,10 @@ function HoverVideo({ src, poster }) {
   const small = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 899px)").matches;
   const vsrc = small ? src.replace("/cat/", "/cat/m/") : src;
   return (
-    <span className="cat-vid" onMouseEnter={play} onMouseLeave={stop} onFocus={play} onBlur={stop}>
-      <video ref={ref} muted loop playsInline preload="metadata" poster={poster} aria-hidden="true" tabIndex={-1}>
+    <span className="cat-vid" data-live={live ? "1" : "0"} onMouseEnter={play} onMouseLeave={stop} onFocus={play} onBlur={stop}>
+      {/* кадр-постер лежить під відео завжди: якщо телефон скинув кадр «сплячого» ролика, картка не порожніє */}
+      <img className="cat-vid-poster" src={poster} alt="" aria-hidden="true" decoding="async" draggable="false" />
+      <video ref={ref} muted loop playsInline preload="metadata" poster={poster} aria-hidden="true" tabIndex={-1} onPlaying={() => setLive(true)}>
         <source src={vsrc} type="video/mp4" />
         <source src={src.replace(/\.mp4$/, ".webm")} type="video/webm" />
       </video>
@@ -1073,7 +1076,7 @@ function ModelPage({ model, listings, user, ratings, busyRanges, selectedId, onS
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
           <RatingLine stat={stat} size={16} />
           {listings.some(isNewListing) && <span className="lp-badge-new">{T.isNew}</span>}
-          <span style={{ fontFamily: FONT, fontSize: 13, color: listings.length ? "#B9F6CA" : "#FFE6D0" }}>
+          <span style={{ fontFamily: FONT, fontSize: 13, color: listings.length ? "#1C6B42" : "var(--tm-muted, #424854)" }}>
             {listings.length ? T.listingsCount(listings.length) : T.noListings}
           </span>
         </div>
@@ -1084,14 +1087,14 @@ function ModelPage({ model, listings, user, ratings, busyRanges, selectedId, onS
 
       <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <h2 style={h2}>{T.can}</h2>
-        {info && <p style={{ margin: 0, fontFamily: FONT, fontSize: 14.5, lineHeight: 1.6, color: "#FFF1E3" }}>{info.definition}</p>}
+        {info && <p style={{ margin: 0, fontFamily: FONT, fontSize: 14.5, lineHeight: 1.6, color: "var(--tm-muted, #424854)" }}>{info.definition}</p>}
         {info && <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{info.uses.map((u) => <span key={u} style={{ fontFamily: FONT, fontSize: 13, padding: "5px 12px", border: "1px solid #F2AE7C", borderRadius: 980 }}>{u}</span>)}</div>}
         {tiles.length > 0 && (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, marginTop: 4 }}>
             {tiles.map(([k, v]) => (
               <div key={k} style={{ border: "1px solid #EFA06A", borderRadius: 14, padding: "12px 14px", background: "#7A2807" }}>
                 <div style={{ fontFamily: FONT, fontSize: 12, color: "#FFE6D0" }}>{trLabel(k, lang)}</div>
-                <div style={{ fontFamily: FONT, fontSize: 17, fontWeight: 700, marginTop: 4 }}>{trVal(v.split(" (")[0], lang)}</div>
+                <div style={{ fontFamily: FONT, fontSize: 17, fontWeight: 700, marginTop: 4, color: "#FFF0D2" }}>{trVal(v.split(" (")[0], lang)}</div>
               </div>
             ))}
           </div>
@@ -1104,17 +1107,17 @@ function ModelPage({ model, listings, user, ratings, busyRanges, selectedId, onS
           {model.specs.map(([k, v], i) => (
             <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 16, padding: "10px 0", borderTop: i ? "1px solid #EFA06A" : "none", fontFamily: FONT, fontSize: 14.5 }}>
               <span style={{ color: "#FFE6D0" }}>{trLabel(k, lang)}</span>
-              <span style={{ textAlign: "right" }}>{trVal(v, lang)}</span>
+              <span style={{ textAlign: "right", color: "#FFF0D2" }}>{trVal(v, lang)}</span>
             </div>
           ))}
         </div>
-        {model.note && <div style={{ fontFamily: FONT, fontSize: 12.5, color: "#FFE6D0" }}>{trNote(model.note, lang)}</div>}
+        {model.note && <div style={{ fontFamily: FONT, fontSize: 12.5, color: "var(--tm-muted, #424854)" }}>{trNote(model.note, lang)}</div>}
       </section>
 
       <section ref={bookRef} id="booking" style={{ display: "flex", flexDirection: "column", gap: 12, scrollMarginTop: 80 }}>
         <h2 style={h2}>{T.calBook}</h2>
         {!sel ? (
-          <div style={{ border: "1px solid #F2AE7C", borderRadius: 14, padding: 16, fontFamily: FONT, fontSize: 14, color: "#FFF1E3", lineHeight: 1.55 }}>
+          <div style={{ border: "1px solid #F2AE7C", borderRadius: 14, padding: 16, fontFamily: FONT, fontSize: 14, color: "var(--tm-muted, #424854)", lineHeight: 1.55 }}>
             {T.noSel}
           </div>
         ) : (
@@ -1130,21 +1133,21 @@ function ModelPage({ model, listings, user, ratings, busyRanges, selectedId, onS
               {sel.photos && sel.photos.length > 0 && <PhotoGallery key={sel.id} photos={sel.photos} alt={`${tType(sel.type, lang)} ${sel.brand} — ${sel.region}`} />}
               <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", fontFamily: FONT }}>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: 16 }}>{sel.brand}</div>
+                  <div style={{ fontWeight: 700, fontSize: 16, color: "#FFF0D2" }}>{sel.brand}</div>
                   <div style={{ fontSize: 12.5, color: "#FFE6D0" }}>{sel.owner} · {sel.region}{sel.available ? "" : T.unavail}</div>
                 </div>
                 <div style={{ fontWeight: 700, fontSize: 20, color: "#FFF0D2" }}>{sel.price > 0 ? `${sel.price} ₴/${trUnit(sel.unit, lang)}` : T.negotiable}</div>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", fontFamily: FONT, fontSize: 13, color: "#FFE6D0" }}>
-                <RatingLine stat={ratings[sel.id]} />
-                {!isOwn && <><span>{T.yourRating}</span><Stars value={0} size={20} mine={(ratings[sel.id] && ratings[sel.id].mine) || 0} onPick={(n) => onRate(sel, n)} /></>}
+                <RatingLine stat={ratings[sel.id]} dark />
+                {!isOwn && <><span>{T.yourRating}</span><Stars dark value={0} size={20} mine={(ratings[sel.id] && ratings[sel.id].mine) || 0} onPick={(n) => onRate(sel, n)} /></>}
               </div>
             </div>
             {(!user || isOwn || isDisp) && <AvailabilityCalendar ranges={busyRanges.filter((r) => r.listing_id === sel.id)} months={3} />}
             {!user ? (
               <button type="button" onClick={() => onSignIn(T.signInBookMsg)} style={{ ...primaryBtn, width: "100%", minHeight: 48 }}>{T.signInBook}</button>
             ) : isOwn || isDisp ? (
-              <div style={{ fontFamily: FONT, fontSize: 13, color: "#FFE6D0" }}>{isOwn ? T.ownTech : T.dispNote}</div>
+              <div style={{ fontFamily: FONT, fontSize: 13, color: "var(--tm-muted, #424854)" }}>{isOwn ? T.ownTech : T.dispNote}</div>
             ) : (
               <BookingForm key={sel.id} listing={sel} busyRanges={busyRanges} onSubmit={(d) => onBook(sel, d)} />
             )}
@@ -1315,16 +1318,16 @@ const carouselArrowStyle = (side) => ({
 // ---- Small UI atoms ----
 // ---- Main App ----
 // ---- Рейтинг до 5 зірок (реальні оцінки клієнтів; без оцінок — чесний напис) ----
-function Stars({ value = 0, size = 14, onPick, mine = 0 }) {
+function Stars({ value = 0, size = 14, onPick, mine = 0, dark = false }) {
   const [hover, setHover] = useState(0);
   const shown = hover || mine || value;
   const star = (i) => {
     const fill = Math.max(0, Math.min(1, shown - (i - 1)));
-    const sty = { width: size, height: size, display: "inline-block", position: "relative", fontSize: size, lineHeight: 1, color: "#F2AE7C" };
+    const sty = { width: size, height: size, display: "inline-block", position: "relative", fontSize: size, lineHeight: 1, color: dark ? "#F2AE7C" : "#B7B1AA" };
     return (
       <span key={i} style={sty} aria-hidden="true">
         ★
-        <span style={{ position: "absolute", left: 0, top: 0, width: `${fill * 100}%`, overflow: "hidden", color: hover || mine ? "#FFE3BD" : "#FFF0D2", whiteSpace: "nowrap" }}>★</span>
+        <span style={{ position: "absolute", left: 0, top: 0, width: `${fill * 100}%`, overflow: "hidden", color: dark ? (hover || mine ? "#FFE3BD" : "#FFF0D2") : (hover || mine ? "#A43A12" : "#E66B2E"), whiteSpace: "nowrap" }}>★</span>
       </span>
     );
   };
@@ -1340,14 +1343,14 @@ function Stars({ value = 0, size = 14, onPick, mine = 0 }) {
     </span>
   );
 }
-function RatingLine({ stat, size = 13 }) {
+function RatingLine({ stat, size = 13, dark = false }) {
   const T = TX[useLang()] || TX.uk;
   const font = "'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
   if (!stat || !stat.count) {
-    return <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, color: "#7d8387", fontFamily: font }}><Stars value={0} size={size} />{T.noRatings}</span>;
+    return <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: dark ? "#FFE6D0" : "var(--tm-muted, #424854)", fontFamily: font }}><Stars value={0} size={size} dark={dark} />{T.noRatings}</span>;
   }
   const avg = stat.sum / stat.count;
-  return <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "#D5D8DA", fontFamily: font }}><Stars value={avg} size={size} /><b style={{ fontWeight: 600 }}>{avg.toFixed(1)}</b><span style={{ color: "#FFE6D0" }}>({stat.count})</span></span>;
+  return <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: dark ? "#D5D8DA" : "var(--tm-text, #171a20)", fontFamily: font }}><Stars value={avg} size={size} dark={dark} /><b style={{ fontWeight: 600 }}>{avg.toFixed(1)}</b><span style={{ color: dark ? "#FFE6D0" : "var(--tm-muted, #424854)" }}>({stat.count})</span></span>;
 }
 
 // ---- Відео-превʼю техніки: при наведенні на фото зʼявляється вікно з відео ----
@@ -3734,7 +3737,7 @@ export default function EquipmentMarketplace() {
             ); })}
           </div>
         )}
-        <span style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif", fontSize: 12, color: "#FFE6D0", letterSpacing: "0.04em" }}>
+        <span style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif", fontSize: 12, color: "var(--tm-muted, #383c40)", letterSpacing: "0.04em" }}>
           {t("trust_line")}
         </span>
       </div>
@@ -4011,7 +4014,7 @@ export default function EquipmentMarketplace() {
         />
       )}
       {detailListing && (
-        <PageShell onClose={closeListingPage} title={detailListing.brand} crumb={`${tType(detailListing.type, lang)} · ${detailListing.region}`}>
+        <PageShell className="lp-detail" onClose={closeListingPage} title={detailListing.brand} crumb={`${tType(detailListing.type, lang)} · ${detailListing.region}`}>
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
               <RoleTag kind="lease" />
@@ -4457,7 +4460,7 @@ function DispatcherPanel(props) {
   const sansFont = "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif";
   const quiet = (key) => key === "users" && unseenUsers === 0;
   return (
-    <div>
+    <div className="dp-root">
       <div role="tablist" aria-label="Розділи диспетчерської" style={{ display: "flex", flexWrap: "wrap", gap: "10px 30px", padding: "0 24px", borderBottom: "1px solid #EFA06A", margin: "0 0 14px" }}>
         {groups.map((g) => (
           <div key={g.title} role="presentation" style={{ display: "flex", flexDirection: "column" }}>
@@ -6794,3 +6797,4 @@ function StepLabel({ n, of, text }) {
 }
 
 // ---- shared styles ----
+

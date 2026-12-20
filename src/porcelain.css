@@ -127,7 +127,7 @@ html body main :is(.grid,.mats,.models) {gap:20px}
 #site-assistant-panel .ai-panel-input input {
   background:#e8eaf0!important;
   box-shadow:var(--well)!important;
-  border:1px solid #c2c6cf!important;
+  border:1px solid #808797!important;
   color:var(--tm-text)!important;
   border-radius:14px!important;
 }
@@ -374,3 +374,53 @@ body #site-assistant-panel.ai-panel .ai-panel-body button {min-height:36px;font-
 @media(min-width:681px) and (max-height:810px){
   #root .visitor-ai-fab.ai-fab[aria-expanded=true] {visibility:hidden}
 }
+
+/* --- перевірка якості (20.12): читабельність і зони дотику, без зміни загального стилю --- */
+/* плашка «Будуй» у рядку-пілюлях: скляний білий на світлому фоні зникав */
+#root .pillband .pb-d { background: rgba(255,255,255,.7); border-color: #c9c4bd; color: var(--tm-text); }
+/* кнопка «Дивитися всі роботи»: темний текст на помаранчевому */
+#root a.wt-all.wt-all.wt-all, #root a.wt-all.wt-all.wt-all span { color: var(--tm-ink) !important; }
+/* посилання у блоці над каталогом і в підвалі: зона дотику ≥ 32 px */
+@media (max-width: 700px) {
+  #root .site-footer a, #root .site-footer button { display: inline-block; padding-block: 8px; }
+  #root .cat-head ~ * a[href*="budmaterialy"], #root a[href="/orenda/"], #root a[href="#budmaterialy"] { display: inline-block; padding-block: 6px; }
+}
+/* будматеріали: перемикач «Нові / Б/у» — світла тема */
+#root .mat-cond button { color: var(--tm-text); border-color: #b2ada7; background: #fff; }
+#root .mat-cond button[aria-pressed="true"] { background: var(--tm-amber); border-color: var(--tm-amber); color: var(--tm-ink); }
+/* великий напис у підвалі на найвужчих екранах (320 px) обрізався на кілька пікселів */
+@media (max-width: 360px) { #root .site-footer .footer-mark { font-size: 6.4vw; } }
+/* сторінка техніки: верхній рядок і нижня панель з ціною на світлому фоні */
+#root .lp-page .lp-crumb { color: var(--tm-muted); }
+#root .lp-page .lp-sticky .lp-price { color: var(--tm-text); }
+#root .lp-page .lp-sticky .lp-price small { color: var(--tm-muted); }
+
+/* картка техніки (lp-page): панелі вже світлі, тому тексти всередині — з кольорів теми. Календар (.av-cal) лишається темним. */
+#root .lp-page .lp-key-i b { color: var(--tm-text); text-shadow: none; }
+#root .lp-page .lp-key-i span { color: var(--tm-muted); }
+#root .lp-page .lp-specs { border-top-color: var(--tm-line); }
+#root .lp-page .lp-specs-h { color: var(--tm-text); }
+#root .lp-page .lp-specs-r { border-bottom-color: var(--tm-line); }
+#root .lp-page .lp-specs-r dt { color: var(--tm-muted); }
+#root .lp-page .lp-specs-r dd { color: var(--tm-text); }
+#root .lp-page .lp-desc { color: var(--tm-text); }
+#root .lp-page .lp-owner { color: var(--tm-text); }
+#root .lp-page .lp-owner small { color: var(--tm-muted); }
+#root .lp-page .rv-item { border-top-color: var(--tm-line); }
+#root .lp-detail :is(p, span, div, h2)[style*="color: rgb(255, 241, 227)"]:not(.av-cal *),
+#root .lp-detail :is(p, span, div, h2)[style*="color: rgb(255, 240, 210)"]:not(.av-cal *) { color: var(--tm-text) !important; }
+#root .lp-detail :is(p, span, div)[style*="color: rgb(255, 230, 208)"]:not(.av-cal *),
+#root .lp-detail :is(p, span, div)[style*="color: rgb(255, 211, 176)"]:not(.av-cal *) { color: var(--tm-muted) !important; }
+#root .lp-detail span[style*="color: rgb(255, 227, 189)"]:not(.av-cal *) { color: var(--tm-accent) !important; border-color: var(--tm-accent) !important; }
+#root .lp-detail .lp-dur:not(.av-cal .lp-dur) button { color: var(--tm-text); border-color: var(--tm-line); background: var(--tm-panel); }
+#root .lp-detail .lp-dur:not(.av-cal .lp-dur) button[data-on="1"] { background: var(--tm-amber); border-color: var(--tm-amber); color: var(--tm-ink); }
+/* цена «Договірна»/сума: градієнтний кремовий текст на світлій панелі */
+#root .lp-page .lp-deal > div:first-child { background: none !important; -webkit-text-fill-color: currentColor; color: var(--tm-accent) !important; }
+#root .lp-page .lp-sticky .lp-sum { color: #1c6b42; font-weight: 700; }
+
+/* панель диспетчера та кабінети (діалоги): світлі «тёмні» тексти зі старої палітри → кольори теми.
+   Не чіпаємо елементи з власним фоном (кнопки-чипи, бейджі) і календар .av-cal */
+#root :is(.dp-root, .mo-dialog) :is([style*="color: rgb(244, 244, 241)"], [style*="color: rgb(255, 240, 210)"], [style*="color: rgb(255, 241, 227)"], [style*="color: rgb(239, 255, 245)"]):not([style*="background: rgb("], [style*="background: linear"], [style*="background: rgba(20, 8, 3"], .av-cal *) { color: var(--tm-text) !important; }
+#root .dp-root :is([style*="color: rgb(255, 230, 208)"], [style*="color: rgb(255, 211, 176)"], [style*="color: rgb(255, 227, 189)"]):not([style*="background: rgb("], [style*="background: linear"], [style*="background: rgba(20, 8, 3"], .av-cal *) { color: var(--tm-muted) !important; }
+#root :is(.dp-root, .mo-dialog) :is([style*="color: rgb(191, 245, 212)"], [style*="color: rgb(185, 246, 202)"], [style*="color: rgb(124, 240, 174)"]):not([style*="background: rgb("], [style*="background: linear"], [style*="background: rgba(20, 8, 3"], .av-cal *) { color: #1c6b42 !important; }
+#root :is(.dp-root, .mo-dialog) :is([style*="color: rgb(255, 194, 194)"], [style*="color: rgb(255, 185, 185)"]):not([style*="background: rgb("], [style*="background: linear"], [style*="background: rgba(20, 8, 3"], .av-cal *) { color: #a31515 !important; }

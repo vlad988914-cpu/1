@@ -571,3 +571,10 @@ select option:checked, select option:hover {
   #site-assistant-panel .ai-panel-actions-below { order: -1; }
   #site-assistant-panel .ai-panel-header { padding-block: 3px; }
 }
+
+/* картка категорії: постер лежить під відео; відео видно лише поки грає (інакше телефон міг показати порожній кадр) */
+.cat-vid { position: relative; }
+.cat-vid .cat-vid-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; user-select: none; }
+.cat-vid video { position: relative; opacity: 0; transition: opacity .25s ease; }
+.cat-vid[data-live="1"] video { opacity: 1; }
+#root .cat-card .cat-vid .cat-vid-poster { object-fit: cover; }
