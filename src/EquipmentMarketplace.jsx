@@ -24,7 +24,6 @@ import HeaderForge from "./forge/Forge.jsx";
 import ScrollStory from "./story/ScrollStory.jsx";
 import PhotoGallery from "./PhotoGallery.jsx";
 import { WEBM_ALPHA_OK } from "./env.js";
-import ScrambleText from "./ScrambleText.jsx";
 import { SplitWords, CountUp, SlidingTabs, ScrollProgress, SceneAura, useSpotlight, useMagnetic, useReveal, useScenes } from "./motion/index.jsx";
 import { DealsSection, EventLog, EquipmentBoard, CatalogBoard, UsersBoard, PairsBoard } from "./dispatcherDeals.jsx";
 import * as deals from "./services/deals.js";
@@ -1399,6 +1398,20 @@ function VideoPeek({ video, children }) {
   );
 }
 
+function HeaderIcon({ kind }) {
+  const paths = {
+    phone: "M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a15 15 0 0 1-7-7l2-2z",
+    menu: "M4 6h16M4 12h16M4 18h16",
+    close: "m6 6 12 12M18 6 6 18",
+    user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z",
+    bell: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4",
+  };
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d={paths[kind]} />
+  </svg>;
+}
+
 export default function EquipmentMarketplace() {
   const [role, setRole] = useState("client"); // client | owner
   const [lang, setLang] = useState("uk"); // uk | ru | en
@@ -1483,7 +1496,13 @@ export default function EquipmentMarketplace() {
   const [bookingListing, setBookingListing] = useState(null); // техніка, яку клієнт зараз бронює
   const [pickFrom, setPickFrom] = useState(""); // дати, обрані кліками по календарю на сторінці техніки
   const [pickTo, setPickTo] = useState("");
-  const loginBtnRef = useRef(null);
+  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
+  const headerMenuButtonRef = useRef(null);
+  const headerLabels = {
+    uk: ["Меню", "Подзвонити", "Мова сайту"],
+    ru: ["Меню", "Позвонить", "Язык сайта"],
+    en: ["Menu", "Call", "Site language"],
+  }[lang];
   const [wantedItems, setWantedItems] = useState([]); // публічна «Дошка запитів»
   const [wantedLoaded, setWantedLoaded] = useState(false);
   const [respondingWanted, setRespondingWanted] = useState(null); // запит, на який власник пише відгук
@@ -1763,6 +1782,12 @@ export default function EquipmentMarketplace() {
   const [guestDone, setGuestDone] = useState(null); // після заявки без реєстрації: { name }
   const [mkRing, setMkRing] = useState(false); // кнопка «Подзвонити» після натискання світиться червоним
   const mkRingTimer = useRef(0);
+  const handleDispatcherCall = () => {
+    trackCall();
+    setMkRing(true);
+    clearTimeout(mkRingTimer.current);
+    mkRingTimer.current = setTimeout(() => setMkRing(false), 1800);
+  };
   const openRequestForm = (prefill = null) => {
     // Гостю вхід не потрібен: заявка приймається за ім'ям і телефоном
     setGuestDone(null);
@@ -3445,7 +3470,13 @@ export default function EquipmentMarketplace() {
 
       {/* Header */}
       <header
-        className={`sticky-header has-forge${scrolled ? " is-scrolled" : ""}`}
+        className={`sticky-header has-forge steel-header${scrolled ? " is-scrolled" : ""}`}
+        data-menu-open={headerMenuOpen ? "true" : "false"}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !headerMenuOpen) return;
+          setHeaderMenuOpen(false);
+          headerMenuButtonRef.current?.focus();
+        }}
         style={{
           "--hp": scrolled ? "12px" : "20px",
           borderBottom: "1px solid rgba(255,122,48,.45)",
@@ -3492,176 +3523,65 @@ export default function EquipmentMarketplace() {
           {t("how_it_works_title")}
         </button>
 
-        <div className="hdr-nav" style={{ display: "flex", alignItems: "center", gap: "10px 12px", flexWrap: "wrap", maxWidth: "100%" }}>
-          <div
-            style={{
-              position: "relative",
-              display: "flex",
-              maxWidth: "100%",
-              background: "linear-gradient(160deg, #2A2320 0%, #171310 55%, #0F0C0A 100%)",
-              padding: 6,
-              borderRadius: 980,
-              width: 272,
-              boxShadow:
-                "inset 0 1px 0 rgba(255,255,255,0.12), inset 0 -2px 3px rgba(0,0,0,0.6), 0 6px 14px rgba(0,0,0,0.5), 0 0 0 1px rgba(0,0,0,0.4)",
-            }}
-          >
-            <div
-              style={{
-                position: "absolute",
-                top: 6,
-                bottom: 6,
-                left: 6,
-                width: "calc(50% - 6px)",
-                borderRadius: 980,
-                background: "linear-gradient(180deg, #FFEBC4 0%, #FFE3BD 55%, #C9500E 100%)",
-                transform: role === "owner" ? "translateX(calc(100% + 0px))" : "translateX(0%)",
-                transition: "transform 0.45s cubic-bezier(0.65, 0, 0.35, 1)",
-                boxShadow:
-                  "inset 0 1.5px 0 rgba(255,255,255,0.6), inset 0 -3px 4px rgba(0,0,0,0.35), 0 2px 8px rgba(255,200,140,0.5)",
-              }}
-            />
+        <div className="steel-mobile-tools">
+          <a className="steel-call" href="tel:+380981319725" onClick={handleDispatcherCall} aria-label={t("mk_call")}>
+            <HeaderIcon kind="phone" /> <span>{headerLabels[1]}</span>
+          </a>
+          <button type="button" ref={headerMenuButtonRef} className="steel-menu"
+            aria-label={headerLabels[0]} aria-expanded={headerMenuOpen} aria-controls="steel-header-nav"
+            onClick={() => setHeaderMenuOpen(open => !open)}>
+            <HeaderIcon kind={headerMenuOpen ? "close" : "menu"} />
+          </button>
+        </div>
+
+        <nav id="steel-header-nav" className="hdr-nav" aria-label={headerLabels[0]}>
+          <div className="steel-roles">
             {[
               { key: "client", label: t("nav_client") },
               { key: "owner", label: t("nav_owner") },
-            ].map((r) => (
-              <button
-                key={r.key}
+            ].map(({key, label}) => (
+              <button type="button" key={key} aria-pressed={role === key}
                 onClick={() => {
-                  setRole(r.key);
-                  if (r.key === "owner") openAddListing();
+                  setHeaderMenuOpen(false);
+                  setRole(key);
+                  if (key === "owner") openAddListing();
                   else setAiOpen(true);
-                }}
-                style={{
-                  position: "relative",
-                  zIndex: 1,
-                  flex: 1,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 6,
-                  fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif",
-                  fontSize: 12,
-                  letterSpacing: "0.06em",
-                  textTransform: "none",
-                  padding: "9px 14px",
-                  border: "none",
-                  cursor: "pointer",
-                  background: "transparent",
-                  color: role === r.key ? "#1a0f05" : "#8e8e93",
-                  textShadow: role === r.key ? "0 1px 0 rgba(255,255,255,0.25)" : "none",
-                  transition: "color 0.3s ease",
-                }}
-              >
-                <span
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: "50%",
-                    background: role === r.key ? "radial-gradient(circle at 35% 30%, #FFF4DA, #FFE3BD 75%)" : "radial-gradient(circle at 35% 30%, #8e8e93, transparent)",
-                    boxShadow: role === r.key ? "0 0 5px 2px rgba(255,197,90,0.8)" : "-1px -1px 2px rgba(255,255,255,0.12), 0 1px 2px rgba(0,0,0,0.5)",
-                    flexShrink: 0,
-                  }}
-                />
-                {r.label}
+                }}>
+                {label}
               </button>
             ))}
           </div>
-
-          <div style={{ display: "flex", gap: 4 }}>
-            {["uk", "ru", "en"].map((l) => (
-              <button
-                key={l}
-                onClick={() => setLang(l)}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 5,
-                  fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif",
-                  fontSize: 10.5,
-                  padding: "6px 9px",
-                  borderRadius: 8,
-                  border: lang === l ? "1px solid rgba(255,214,160,.55)" : "1px solid rgba(255,255,255,.08)",
-                  background: "#1A130E",
-                  boxShadow:
-                    lang === l
-                      ? "inset 3px 3px 6px rgba(0,0,0,0.55), inset -2px -2px 4px rgba(255,255,255,0.03)"
-                      : "3px 3px 6px rgba(0,0,0,0.4), -2px -2px 5px rgba(255,255,255,0.025)",
-                  color: lang === l ? "#FFE4C6" : "#C9C2BC",
-                  cursor: "pointer",
-                }}
-              >
-                <span
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: "50%",
-                    flexShrink: 0,
-                    background:
-                      lang === l
-                        ? "radial-gradient(circle at 35% 30%, #FFEBC4, #FFE3BD 70%)"
-                        : "radial-gradient(circle at 35% 30%, #8e8e93, transparent)",
-                    boxShadow: lang === l ? "0 0 5px 1.5px rgba(255,214,160,0.65)" : "-1px -1px 2px rgba(255,255,255,0.15), 0 1px 2px rgba(0,0,0,0.5)",
-                  }}
-                />
-                {l.toUpperCase()}
-              </button>
+          <div className="steel-langs" role="group" aria-label={headerLabels[2]}>
+            {["uk", "ru", "en"].map(l => (
+              <button type="button" key={l} aria-pressed={lang === l}
+                onClick={() => setLang(l)}>{l.toUpperCase()}</button>
             ))}
           </div>
-
           {user && (
-            <button
+            <button type="button" className={`steel-bell${bellRing ? " mo-ring" : ""}`}
+              aria-label={`Сповіщення${unreadCount ? ` (${unreadCount})` : ""}`}
               onClick={() => {
+                setHeaderMenuOpen(false);
                 setShowNotifications(true);
                 loadNotifications(false);
-              }}
-              aria-label={`Сповіщення${unreadCount ? ` (${unreadCount})` : ""}`}
-              className={bellRing ? "mo-ring" : undefined}
-              style={{ position: "relative", background: "#A53C0D", border: "1px solid #F2AE7C", width: 38, height: 38, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#ffffff" }}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-              </svg>
+              }}>
+              <HeaderIcon kind="bell" />
               {unreadCount > 0 && (
-                <span key={unreadCount} className="mo-badge-pop" style={{ position: "absolute", top: -7, right: -7, background: "#FFE3BD", color: "#3A1405", borderRadius: 980, fontSize: 10.5, fontWeight: 700, minWidth: 18, height: 18, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px" }}>
-                  {unreadCount > 99 ? "99+" : unreadCount}
-                </span>
+                <span key={unreadCount} className="mo-badge-pop steel-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>
               )}
             </button>
           )}
-
-          {user ? (
-            <button
-              onClick={() => setShowProfile(true)}
-              aria-label={`${t("profile_title")}: ${user.name}`}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                background: "#A53C0D",
-                border: "1px solid #F2AE7C",
-                padding: "8px 14px",
-                cursor: "pointer",
-                color: "#ffffff",
-                fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif",
-                fontSize: 12,
-              }}
-            >
-              <span style={{ width: 20, height: 20, borderRadius: "50%", background: "#FFE3BD", color: "#3A1405", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 11 }}>
-                {user.name.trim().charAt(0).toUpperCase()}
-              </span>
-              <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.15 }}>
-                <span style={{ fontSize: 9.5, letterSpacing: "0.08em", textTransform: "uppercase", color: "#FFE6D0" }}>{t("profile_title")}</span>
-                <span style={{ fontSize: 13 }}>{user.name.split(" ")[0]}</span>
-              </span>
-            </button>
-          ) : (
-            <button ref={loginBtnRef} onClick={() => setShowAuthForm(true)} style={{ ...smallBtn, borderColor: "#FFE3BD", color: "#FFE3BD" }}>
-              <ScrambleText text={t("nav_login")} hoverRef={loginBtnRef} />
-            </button>
-          )}
-        </div>
+          <button type="button" className="steel-account"
+            aria-label={user ? `${t("profile_title")}: ${user.name}` : t("nav_login")}
+            onClick={() => {
+              setHeaderMenuOpen(false);
+              if (user) setShowProfile(true);
+              else setShowAuthForm(true);
+            }}>
+            <HeaderIcon kind="user" />
+            {user ? user.name.split(" ")[0] : t("nav_login")}
+          </button>
+        </nav>
       </header>
 
       {/* Блок для Миколаєва: одна смуга під шапкою, щоб клієнт одразу бачив свій регіон */}
@@ -3676,15 +3596,10 @@ export default function EquipmentMarketplace() {
               href="tel:+380981319725"
               className={"glass-cta mk-call" + (mkRing ? " is-ring" : "")}
               data-magnetic
-              onClick={() => {
-                trackCall();
-                setMkRing(true);
-                clearTimeout(mkRingTimer.current);
-                mkRingTimer.current = setTimeout(() => setMkRing(false), 1800);
-              }}
+              onClick={handleDispatcherCall}
               style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: "none" }}
             >
-              {t("mk_call")}
+              <HeaderIcon kind="phone" /> {t("mk_call")}
             </a>
             <button type="button" className="glass-cta" onClick={(event) => startAssistant("", event.currentTarget)}>
               {lang === "ru" ? "Описать задачу помощнику" : lang === "en" ? "Describe a job to the assistant" : "Описати задачу помічнику"}
