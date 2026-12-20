@@ -1,7 +1,8 @@
 #root .site-footer button.tm-return {
   display: block;
   box-sizing: border-box;
-  width: min(94%, 1450px);
+  width: min(calc(100% - 126px), 1450px);
+  filter: none !important;
   margin: clamp(18px, 3vw, 46px) auto 0;
   padding: 8px 0;
   min-height: 48px;
@@ -29,6 +30,14 @@
 }
 @media (max-width: 700px) {
   #root .site-footer button.tm-return { width: 100%; }
+  #root .section-divider .title {
+    min-width: 0;
+    flex-shrink: 1;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    text-wrap: balance;
+  }
   .tm-return svg { aspect-ratio: 9.4; }
   #root:has(.sticky-cta) .site-footer { padding-bottom: calc(96px + env(safe-area-inset-bottom,0px)) !important; }
 }
