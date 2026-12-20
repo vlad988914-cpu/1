@@ -28,7 +28,7 @@ html:root, html body, #root .bg-base, #root .ss-bg, #root .ss, #root .lp-page {
   text-shadow: none !important;
 }
 #root .hdr-nav button[style*="rgb(142, 142, 147)"],
-#root :is(.mk-sub, .ss-text, .ss-cap, .cat-desc, .mat-lead, .wt-lead, .ss-opt-m, .ss-rail-btn) {
+#root :is(.mk-sub, .ss-text, .ss-cap, .cat-desc, .mat-lead, .wt-lead, .ss-opt, .ss-opt-m, .ss-rail-btn) {
   color: var(--tm-muted) !important;
   text-shadow: none !important;
 }

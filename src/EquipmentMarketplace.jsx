@@ -949,8 +949,9 @@ const CARD_VIDEOS = {
 };
 function HoverVideo({ src, poster }) {
   const ref = useRef(null);
+  const [live, setLive] = useState(false);
   const play = () => { const v = ref.current; if (v && v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } };
-  const stop = () => { const v = ref.current; if (v && !v.paused) v.pause(); };
+  const stop = () => { const v = ref.current; if (v && !v.paused) v.pause(); setLive(false); };
   useEffect(() => {
     const v = ref.current;
     const noHover = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(hover: none)").matches;
@@ -964,8 +965,10 @@ function HoverVideo({ src, poster }) {
   const small = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 899px)").matches;
   const vsrc = small ? src.replace("/cat/", "/cat/m/") : src;
   return (
-    <span className="cat-vid" onMouseEnter={play} onMouseLeave={stop} onFocus={play} onBlur={stop}>
-      <video ref={ref} muted loop playsInline preload="metadata" poster={poster} aria-hidden="true" tabIndex={-1}>
+    <span className="cat-vid" data-live={live ? "1" : "0"} onMouseEnter={play} onMouseLeave={stop} onFocus={play} onBlur={stop}>
+      {/* кадр-постер лежить під відео завжди: якщо телефон скинув кадр «сплячого» ролика, картка не порожніє */}
+      <img className="cat-vid-poster" src={poster} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false" />
+      <video ref={ref} muted loop playsInline preload="metadata" poster={poster} aria-hidden="true" tabIndex={-1} onPlaying={() => setLive(true)}>
         <source src={vsrc} type="video/mp4" />
         <source src={src.replace(/\.mp4$/, ".webm")} type="video/webm" />
       </video>
@@ -3734,7 +3737,7 @@ export default function EquipmentMarketplace() {
             ); })}
           </div>
         )}
-        <span style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif", fontSize: 12, color: "#FFE6D0", letterSpacing: "0.04em" }}>
+        <span style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif", fontSize: 12, color: "var(--tm-muted, #383c40)", letterSpacing: "0.04em" }}>
           {t("trust_line")}
         </span>
       </div>
