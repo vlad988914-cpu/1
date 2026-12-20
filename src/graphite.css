@@ -1,0 +1,116 @@
+@import "./palette.css";
+
+/* Keep the existing video, forge, scroll and responsive layout. */
+html:root, html body, #root .bg-base, #root .ss-bg, #root .ss, #root .lp-page {
+  background: var(--tm-bg) !important;
+}
+#root .bg-base { animation: none }
+#root :is(.bg-flutes, .mo-aura), #root .glass-cta::before,
+#root .sticky-header::before, #root .sticky-header::after { display: none !important }
+
+#root .sticky-header.has-forge, #root .hdr-nav > div:first-child,
+#root .hdr-nav > button:last-child, #root .mk-strip .glass-cta,
+#root :is(.hero-pill, .mo-step, .mo-stat, .mo-tabs, .sm-card, .ss-chip,
+  .mo-dialog, .glow-card, .mat-card, .wt-grid a, .faq-item, .site-footer,
+  .lp-bar, .lp-sticky, .lp-deal, .lp-key-i, .lp-specs, .cat-card),
+#root div[style*="border: 1px solid rgb(233, 150, 96)"],
+#root div[style*="border: 1px solid rgb(255, 227, 189)"] {
+  background: var(--tm-panel) !important;
+  border-color: var(--tm-line) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+#root .hdr-nav > button:last-child, #root .mk-strip .glass-cta,
+#root :is(.hero-pill, .ss-chip, .cat-name, .mk-title, .ss-title, .section-divider .title),
+#root .ss-intro h1 {
+  color: var(--tm-text) !important;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none !important;
+}
+#root .hdr-nav button[style*="rgb(142, 142, 147)"],
+#root :is(.mk-sub, .ss-text, .ss-cap, .cat-desc, .mat-lead, .wt-lead, .ss-opt-m, .ss-rail-btn) {
+  color: var(--tm-muted) !important;
+  text-shadow: none !important;
+}
+#root .mk-strip { border-color: var(--tm-line) !important }
+#root .ss-intro h1, #root .mk-title {
+  background: none !important;
+  font-family: Manrope, system-ui, sans-serif !important;
+  letter-spacing: -.025em !important;
+  font-weight: 800 !important;
+}
+#root .ss-intro .badge-pulse {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  padding-inline: 0 !important;
+}
+#root :is(.ss-intro .badge-pulse, .ss-rail-btn[data-on], .ss-rail-btn:hover,
+  .ss-kicker, .section-divider .num, .cat-count, .cat-go, .lp-back, .wt-all) {
+  color: var(--tm-accent) !important;
+  text-shadow: none !important;
+}
+#root .sm-hero-in { background: rgba(21,28,34,.9) !important; box-shadow: none }
+#root .ss-rail-fill, #root .hdr-nav > div:first-child > div:first-child {
+  background: var(--tm-amber) !important;
+  box-shadow: none !important;
+}
+#root .mk-strip .glass-cta, #root .hdr-nav > button:last-child,
+#root .hero-search, #root .hero-pill { border-radius: 9px !important }
+#root .mk-strip .mk-quote, #root form .glass-cta, #root .ss-cta, #root .mat-order {
+  background: var(--tm-amber) !important;
+  border: 1px solid var(--tm-amber) !important;
+  color: var(--tm-ink) !important;
+  border-radius: 9px !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+#root .mk-quote .mk-morph { color: var(--tm-ink) !important; text-shadow: none }
+#root :is(.mk-quote, form .glass-cta, .ss-cta, .mat-order):hover {
+  background: var(--tm-accent) !important;
+}
+#root :is(input.hero-search, input[style*="rgb(165, 60, 13)"],
+  textarea[style*="rgb(165, 60, 13)"], select[style*="rgb(165, 60, 13)"]) {
+  background: var(--tm-panel) !important;
+  color: var(--tm-text) !important;
+  border-color: #71818b !important;
+  box-shadow: none !important;
+}
+#root input.hero-search::placeholder, #site-assistant-panel .ai-panel-input input::placeholder {
+  color: var(--tm-muted) !important;
+  text-shadow: none !important;
+  opacity: 1;
+}
+#root :is(input.hero-search:focus, .mk-strip .glass-cta:hover, .hero-pill:hover,
+  .cat-card[data-on="1"], .cat-card:hover, .mat-card:hover, .wt-grid a:hover) {
+  border-color: var(--tm-accent) !important;
+}
+
+/* Chat can be mounted outside #root. Preserve the recording and error states. */
+#site-assistant-panel.ai-panel, #site-assistant-panel :is(.ai-panel-scroll, .ai-panel-body, .ai-panel-input input) {
+  background: var(--tm-bg) !important;
+  border-color: var(--tm-line) !important;
+  color: var(--tm-text) !important;
+}
+#site-assistant-panel.ai-panel { box-shadow: 0 14px 48px #0006 !important }
+#site-assistant-panel :is(.ai-panel-header, .ai-panel-input, .ai-panel-call, .ai-voice-toggle,
+  .ai-panel-close, .ai-bubble.assistant, .ai-block, .ai-suggestion-btn,
+  .ai-panel-voice-action, .ai-mic-btn:not(.active), .ai-panel-cta button) {
+  background: var(--tm-panel) !important;
+  border-color: var(--tm-line) !important;
+  color: var(--tm-text) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+#site-assistant-panel :is(.ai-panel-title, .ai-dictation-preview) { color: var(--tm-muted) }
+#site-assistant-panel :is(.ai-bubble.user, .ai-panel-voice-action[aria-pressed="true"]) {
+  background: #49371c !important;
+  border-color: var(--tm-accent) !important;
+  color: #fff2d8 !important;
+}
+#site-assistant-panel .ai-panel-cta button[style*="background: rgb(255, 227, 189)"],
+#site-assistant-panel .ai-panel-input button:last-child {
+  background: var(--tm-amber) !important;
+  color: var(--tm-ink) !important;
+  border-color: var(--tm-amber) !important;
+}

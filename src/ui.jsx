@@ -11,7 +11,7 @@ export const Plate = ({ children, style, className, onClick }) => (
       position: "relative",
       border: "1px solid rgba(255,255,255,0.08)",
       borderRadius: 16,
-      background: "#A53C0D",
+      background: "var(--tm-panel)",
       boxShadow: "0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.25)",
       ...style,
     }}
@@ -21,7 +21,7 @@ export const Plate = ({ children, style, className, onClick }) => (
 );
 
 export const Label = ({ children }) => (
-  <div style={{ display: "flex", alignItems: "center", gap: 7, fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif", fontSize: 11, letterSpacing: "0.01em", color: "#FFE6D0" }}>
+  <div style={{ display: "flex", alignItems: "center", gap: 7, fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif", fontSize: 11, letterSpacing: "0.01em", color: "var(--tm-muted)" }}>
     <span style={{ width: 11, height: 1.4, background: "#FFE3BD", flexShrink: 0 }} />
     {children}
   </div>
@@ -57,7 +57,7 @@ export function ErrorText({ children }) {
 export function Field({ label, children, style }) {
   return (
     <label style={{ display: "flex", flexDirection: "column", gap: 6, ...style }}>
-      <span style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif", fontSize: 10.5, letterSpacing: "0.08em", textTransform: "none", color: "#FFE6D0" }}>
+      <span style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif", fontSize: 10.5, letterSpacing: "0.08em", textTransform: "none", color: "var(--tm-muted)" }}>
         {label}
       </span>
       {children}
@@ -78,12 +78,12 @@ export const lgGlass = (rgb, fill = 0.16) => ({
 });
 
 export const primaryBtn = {
-  background: "linear-gradient(180deg, #FFF3DC 0%, #FFD9A0 100%)",
-  border: "1px solid rgba(255,240,215,0.9)",
-  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.8), 0 10px 22px -10px rgba(60,15,0,0.65), 0 2px 5px rgba(0,0,0,0.25)",
-  color: "#3A1405",
+  background: "var(--tm-amber)",
+  border: "1px solid var(--tm-amber)",
+  boxShadow: "none",
+  color: "var(--tm-ink)",
   textShadow: "none",
-  borderRadius: 980,
+  borderRadius: 9,
   padding: "12px 22px",
   fontFamily: LG_FONT,
   fontSize: 14,
@@ -109,9 +109,9 @@ export const smallBtn = {
 };
 
 export const selectStyle = {
-  background: "#A53C0D",
+  background: "var(--tm-panel)",
   color: "#ffffff",
-  border: "1px solid #FFDCC0",
+  border: "1px solid var(--tm-line)",
   borderRadius: 8,
   padding: "9px 12px",
   fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif",
@@ -119,9 +119,9 @@ export const selectStyle = {
 };
 
 export const inputStyle = {
-  background: "#A53C0D",
+  background: "var(--tm-panel)",
   color: "#ffffff",
-  border: "1px solid #FFDCC0",
+  border: "1px solid var(--tm-line)",
   borderRadius: 8,
   padding: "10px 12px",
   fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif",
@@ -192,7 +192,7 @@ export function Modal({ children, onClose, title, splitLeft, wide }) {
         aria-modal="true"
         aria-labelledby={titleId}
         style={{
-          background: "#A53C0D",
+          background: "var(--tm-panel)",
           border: "1px solid #48484a",
           width: "100%",
           maxWidth: splitLeft ? 760 : wide ? 640 : 460,
@@ -205,7 +205,7 @@ export function Modal({ children, onClose, title, splitLeft, wide }) {
           <div
             style={{
               flex: "0 0 280px",
-              background: "linear-gradient(180deg, #A53C0D, #3A1405)",
+              background: "var(--tm-panel)",
               borderRight: "1px solid #EFA06A",
               padding: 28,
               display: "flex",
@@ -228,7 +228,7 @@ export function Modal({ children, onClose, title, splitLeft, wide }) {
             ref={closeBtnRef}
             onClick={requestClose}
             aria-label="Закрити"
-            style={{ background: "none", border: "none", color: "#FFE6D0", fontSize: 20, cursor: "pointer", padding: 10, margin: -10 }}
+            style={{ background: "none", border: "none", color: "var(--tm-muted)", fontSize: 20, cursor: "pointer", padding: 10, margin: -10 }}
           >
             ×
           </button>
