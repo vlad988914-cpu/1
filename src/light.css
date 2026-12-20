@@ -392,3 +392,71 @@ html, body { color-scheme: light; }
 #root #how-it-works .mo-step:nth-child(3) { --step-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%204h16v16H4z%20M8%209h8%20M8%2013h5%22%2F%3E%3C%2Fsvg%3E"); }
 #root #how-it-works .mo-step:nth-child(4) { --step-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%2012a4%204%200%200%201%204-4h5%20M16%2012a4%204%200%200%201-4%204H7%20M7%2010l-3%202%203%202%20M17%2010l3%202-3%202%22%2F%3E%3C%2Fsvg%3E"); }
 #root #how-it-works .mo-step:nth-child(5) { --step-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2012l4%204%2010-9%20M21%2012a9%209%200%201%201-3-6.7%22%2F%3E%3C%2Fsvg%3E"); }
+
+/* Rental front page */
+#root .sticky-header.steel-header {
+  padding:10px max(4%, calc((100% - 1180px)/2)) !important;
+  gap:10px; box-shadow:0 2px 10px #17191b12!important;
+}
+#root .tm-wordmark {font:800 clamp(15px,1.6vw,20px)/1.25 Unbounded,Manrope,sans-serif;letter-spacing:-.035em;color:white;text-decoration:none}
+.tm-wordmark span {color:#ff965f}
+#root .steel-header .hdr-how {display:none}
+#root .steel-header .hdr-nav button {background:transparent!important;border-color:transparent!important;box-shadow:none!important;text-shadow:none!important;min-height:42px;padding:0 10px!important}
+#root .steel-header .hdr-nav button:is([aria-pressed=true],:hover) {background:#404246!important}
+#root .steel-header .hdr-nav .steel-roles {border:0!important;background:#161719!important}
+#root .steel-header .hdr-nav > button:last-child {border-color:#606266!important}
+#root .steel-header .steel-langs {gap:0}
+#root .steel-header .steel-langs button {min-width:36px!important;padding:0 7px!important}
+#root .tm-intro, #root .light-catalog {box-sizing:border-box;margin:auto;width:min(92%,1180px);font-family:Manrope,system-ui,sans-serif;color:#191b1e;text-align:left;background:transparent}
+#root .tm-intro {display:grid;grid-template-columns:1fr 1.08fr;gap:4%;align-items:center;padding:clamp(24px,3.5vw,54px) 0;border-bottom:1px solid #dbd9d4}
+.tm-intro>img {display:block;width:100%;height:100%;min-height:0;max-height:400px;object-fit:cover;object-position:52% center;border-radius:18px}
+#root .tm-intro h1 {font:800 clamp(32px,3.75vw,50px)/1.09 Manrope,system-ui,sans-serif;letter-spacing:-.042em;margin:13px 0 16px;color:#17191b;text-transform:none;text-shadow:none;text-wrap:balance}
+#root .tm-intro p {font:500 clamp(16px,1.35vw,18px)/1.55 Manrope,system-ui,sans-serif;max-width:44ch;margin:0 0 22px;color:#45494d}
+#root .tm-location,#root .tm-help,#root .tm-all {display:inline-flex;align-items:center;gap:7px;background:none;border:0;padding:0;color:#943911;font:700 15px/1.4 Manrope,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+#root .tm-help {color:#41454a;min-height:44px;margin:4px 0 -10px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#aba9a3}
+#root :is(.tm-location,.tm-help,.tm-all):hover {color:#a63800;text-decoration:underline;text-underline-offset:4px}
+.tm-buttons {display:flex;gap:12px;flex-wrap:wrap}
+#root .tm-buttons>* {box-sizing:border-box;min-height:50px;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0 17px;font:800 16px/1.25 Manrope,system-ui,sans-serif;cursor:pointer;text-decoration:none;border-radius:10px;background:white;border:1px solid #c7c6c2;color:#1c1c1b;transition:background .16s}
+#root .tm-buttons .tm-primary {background:#ff893f;border-color:transparent}
+#root .tm-buttons span,.tm-all span {font-size:21px}
+#root .tm-buttons .tm-primary:hover {background:#ff9e61}
+#root .tm-buttons a:hover {border-color:#545454}
+#root .light-catalog {padding:30px 0 48px}
+.light-catalog-intro {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+#root .light-catalog-intro h2 {font-size:clamp(23px,2.4vw,32px);margin:0;letter-spacing:-.03em}
+#root .tm-all {min-height:44px}
+#root .light-cat-tile {border-radius:14px;box-shadow:0 3px 10px #22180908}
+#root .light-cat-tile div {flex-direction:row;align-items:center;padding:14px;gap:3px}
+#root .light-cat-tile span {font-size:19px}
+#root .ss-intro .tm-search-heading {color:var(--tm-text);letter-spacing:-.03em;font-weight:800!important}
+#root :is(.section-divider .title,.cat-title,.wt-title,.mat-title,#how-it-works h2) {font-family:Manrope,system-ui,sans-serif!important;letter-spacing:-.025em!important;text-transform:none!important}
+@media(max-width:1000px){
+  #root .steel-header .hdr-nav button {padding-inline:6px!important;font-size:14px!important}
+  #root .tm-buttons>* {padding-inline:11px;font-size:15px}
+  #root .tm-intro {grid-template-columns:1.12fr 1fr;gap:3%}
+}
+@media(max-width:819px){
+  #root .sticky-header.steel-header {padding:8px 4%!important}
+  #root .tm-intro {grid-template-columns:1fr;gap:20px}
+  #root .tm-intro>img {height:clamp(158px,46vw,300px);border-radius:13px}
+  #root .tm-intro h1 {font-size:clamp(28px,7.5vw,40px);margin:9px 0 12px}
+  #root .tm-intro p {margin-bottom:16px}
+  #root .light-catalog-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  #root .light-catalog {padding:22px 0 32px}
+  #root .light-catalog-intro {margin-bottom:12px}
+  #root .light-cat-tile div {padding:12px 9px}
+  #root .light-cat-tile h3 {font-size:clamp(14px,3.6vw,17px)}
+  #root .tm-buttons {gap:8px}
+  #root .tm-buttons>* {flex:auto;padding:0 8px;gap:5px}
+}
+@media(max-width:480px){
+  #root .tm-wordmark {font-size:clamp(13px,3.65vw,17px)}
+  #root .light-cat-tile span,#root .steel-call span {display:none}
+  #root .steel-mobile-tools .steel-call {min-width:42px}
+  #root .light-catalog-intro h2 {font-size:20px}
+  #root .tm-all {font-size:14px}
+}
+@media(max-width:365px){
+  #root .tm-buttons>* {flex-basis:100%}
+  #root .light-cat-tile h3 {font-size:13px}
+}
