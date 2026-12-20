@@ -1,0 +1,41 @@
+#root .site-footer button.tm-return {
+  display: block;
+  box-sizing: border-box;
+  width: min(94%, 1450px);
+  margin: clamp(18px, 3vw, 46px) auto 0;
+  padding: 8px 0;
+  min-height: 48px;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-decoration: none;
+}
+.tm-return svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 12.5;
+  pointer-events: none;
+}
+.tm-lettering { stroke: #bc1019; transition: stroke .2s; }
+.tm-return:is(:hover,:focus-visible) .tm-lettering { stroke: #e12a0a; }
+.tm-return:active .tm-lettering { stroke: #a50912; }
+.tm-streaks { animation: tm-pass 4.6s linear infinite; }
+@keyframes tm-pass {
+  0% { transform: translateX(0); }
+  72%, 100% { transform: translateX(1620px); }
+}
+@media (max-width: 700px) {
+  #root .site-footer button.tm-return { width: 100%; }
+  .tm-return svg { aspect-ratio: 9.4; }
+  #root:has(.sticky-cta) .site-footer { padding-bottom: calc(96px + env(safe-area-inset-bottom,0px)) !important; }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .tm-streaks { display: none; animation: none; }
+  .tm-lettering { transition: none; }
+}
+@media (forced-colors: active) {
+  .tm-lettering { stroke: LinkText !important; }
+}
