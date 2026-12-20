@@ -21,6 +21,7 @@ import { GROUPS as MODEL_GROUPS } from "../shared/models-data.js";
 import { HOME_SEO } from "../shared/home-seo.js";
 import { RENTAL_AREAS } from "../shared/rental-areas.js";
 import HeaderForge from "./forge/Forge.jsx";
+import LightCatalog from "./LightCatalog.jsx";
 import ScrollStory from "./story/ScrollStory.jsx";
 import PhotoGallery from "./PhotoGallery.jsx";
 import { WEBM_ALPHA_OK } from "./env.js";
@@ -3611,6 +3612,8 @@ export default function EquipmentMarketplace() {
           </div>
         </div>
       </div>
+
+      {role === "client" && <LightCatalog lang={lang} />}
 
       {/* Перший екран: «Техніка зблизька». Прокрутка веде камеру по екскаватору; перший етап — заголовок, пошук і кнопки */}
       <ScrollStory

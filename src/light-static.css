@@ -1,0 +1,10 @@
+/* Light surfaces with a charcoal navigation band; all URLs and metadata stay in their templates. */
+html body header { background: #232426; color: #fff; border-color: #343639; }
+html body header .logo { color: #fff; }
+html body header .logo span { color: #ff9158; }
+html body :is(.box, .grid a, .mrow, .orow, .work, .mat, details, .soon) {
+  border-radius: 10px;
+  box-shadow: 0 3px 12px #2324260a;
+}
+html body .btn:not(.o) { background: #e66b2e; border-color: #e66b2e; color: #20150e; }
+html body .btn:not(.o):hover { background: #f07e45; border-color: #a43a12; }
