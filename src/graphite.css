@@ -315,3 +315,18 @@ html:root, html body, #root .bg-base, #root .ss-bg, #root .ss, #root .lp-page {
   line-height: 1.4;
 }
 #site-assistant-panel .ai-bubble { font-size: 15px !important; line-height: 1.45 !important; }
+
+/* The quote must remain readable even if the old decorative font is unavailable. */
+#root .mk-strip .mk-quote {
+  font: 700 15px/1.3 Manrope, system-ui, sans-serif;
+  letter-spacing: 0;
+  -webkit-text-fill-color: var(--tm-ink);
+}
+#root .mk-strip .mk-text:hover, #root .mk-strip .mk-text:active {
+  background: #26333d;
+  border-color: #667782;
+  box-shadow: none;
+}
+#root .ss.ss-static {
+  margin-top: 0;
+}
