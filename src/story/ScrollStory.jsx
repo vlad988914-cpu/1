@@ -2,44 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import "./story.css";
 import { defaultStory } from "./story.config.js";
 import { progressOf, timeAt, stageAt, scrollTargetFor, follow, formatSpec } from "./story.logic.js";
-import { easeOutExpo } from "../motion/tokens.js";
 import OrbitCorner from "./OrbitCorner.jsx";
 
 const prefersReduced = () => typeof window !== "undefined" && !!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Телефон (<900 px): без «липкої» перемотки — звичайна сторінка, що гортається вгору-вниз: головний екран + картки етапів зі знімками.
 const isSimple = () => typeof window !== "undefined" && window.innerWidth < 900;
-
-/** Число параметра «набігає» щоразу, коли етап стає активним (reduced-motion — одразу кінцеве значення). */
-function SpecValue({ value, decimals = 0, active }) {
-  const [v, setV] = useState(0);
-  useEffect(() => {
-    if (!active) {
-      setV(0);
-      return undefined;
-    }
-    if (prefersReduced()) {
-      setV(value);
-      return undefined;
-    }
-    let raf = 0;
-    let start = null;
-    const tick = (now) => {
-      if (start === null) start = now;
-      const k = Math.min(1, Math.max(0, (now - start) / 900));
-      setV(value * easeOutExpo(k));
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [active, value]);
-  return (
-    <>
-      <span aria-hidden="true">{formatSpec(v, decimals)}</span>
-      <span className="mo-sr">{formatSpec(value, decimals)}</span>
-    </>
-  );
-}
 
 /**
  * ScrollStory — «залипна» сцена: прокрутка сторінки = перемотка відео, підписи змінюються за етапами.
@@ -191,7 +159,7 @@ export default function ScrollStory({ config = defaultStory, onCta, intro, hideC
                             <div key={sp.label} className={sp.primary ? "ss-spec ss-spec-main" : "ss-spec ss-spec-row"} style={{ "--i": k }}>
                               <dd>
                                 <b>
-                                  <SpecValue value={sp.value} decimals={sp.decimals} active={i === stage} />
+                                  {formatSpec(sp.value, sp.decimals)}
                                 </b>
                                 <span className="ss-unit">{sp.unit}</span>
                               </dd>

@@ -20,10 +20,9 @@ import { ListingReviews } from "./reviews.jsx";
 import { GROUPS as MODEL_GROUPS } from "../shared/models-data.js";
 import { HOME_SEO } from "../shared/home-seo.js";
 import { RENTAL_AREAS } from "../shared/rental-areas.js";
-import HeaderForge from "./forge/Forge.jsx";
+import LightCatalog from "./LightCatalog.jsx";
 import ScrollStory from "./story/ScrollStory.jsx";
 import PhotoGallery from "./PhotoGallery.jsx";
-import { WEBM_ALPHA_OK } from "./env.js";
 import { SplitWords, CountUp, SlidingTabs, ScrollProgress, SceneAura, useSpotlight, useMagnetic, useReveal, useScenes } from "./motion/index.jsx";
 import { DealsSection, EventLog, EquipmentBoard, CatalogBoard, UsersBoard, PairsBoard } from "./dispatcherDeals.jsx";
 import * as deals from "./services/deals.js";
@@ -40,7 +39,6 @@ import { LangContext, useLang, TX, trType, trGroup, plural, STAT_FORMS, trKind, 
 // ---- i18n ----
 
 // Прозорий WebM працює в Chrome/Firefox/Edge; Safari не вміє альфу у WebM — там статичний логотип.
-const LOGO_ALPHA_VIDEO = WEBM_ALPHA_OK;
 
 const TRANSLATIONS = {
   uk: {
@@ -85,7 +83,7 @@ const TRANSLATIONS = {
     hero_title_1: "Опишіть роботу —",
     hero_title_2: "підберемо техніку",
     hero_sub: "Клієнти залишають заявку — власники техніки самі відгукуються. Диспетчер контролює кожну відправку вручну, тож жодна заявка не губиться.",
-    hero_search_placeholder: "Напр. екскаватор або викопати траншею",
+    hero_search_placeholder: "Техніка або робота",
     hero_search_btn: "Знайти",
     hero_cta_client: "Шукаю техніку",
     hero_cta_owner: "Здаю техніку в оренду",
@@ -180,7 +178,7 @@ const TRANSLATIONS = {
     hero_title_1: "Опишите работу —",
     hero_title_2: "подберём технику",
     hero_sub: "Клиенты оставляют заявку — владельцы техники сами откликаются. Диспетчер контролирует каждую отправку вручную, поэтому ни одна заявка не теряется.",
-    hero_search_placeholder: "Напр. экскаватор или выкопать траншею",
+    hero_search_placeholder: "Техника или работа",
     hero_search_btn: "Найти",
     hero_cta_client: "Ищу технику",
     hero_cta_owner: "Сдаю технику в аренду",
@@ -275,7 +273,7 @@ const TRANSLATIONS = {
     hero_title_1: "Describe your job —",
     hero_title_2: "we’ll help choose equipment",
     hero_sub: "Clients post a request — equipment owners respond themselves. A dispatcher manually controls every send, so no request gets lost.",
-    hero_search_placeholder: "E.g. excavator or dig a trench",
+    hero_search_placeholder: "Equipment or task",
     hero_search_btn: "Search",
     hero_cta_client: "Find equipment",
     hero_cta_owner: "Rent out equipment",
@@ -3470,7 +3468,7 @@ export default function EquipmentMarketplace() {
 
       {/* Header */}
       <header
-        className={`sticky-header has-forge steel-header${scrolled ? " is-scrolled" : ""}`}
+        className={`sticky-header steel-header${scrolled ? " is-scrolled" : ""}`}
         data-menu-open={headerMenuOpen ? "true" : "false"}
         onKeyDown={(event) => {
           if (event.key !== "Escape" || !headerMenuOpen) return;
@@ -3488,20 +3486,7 @@ export default function EquipmentMarketplace() {
           gap: 12,
         }}
       >
-        <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-          <span role="img" aria-label="ТЕХМАЙДАНЧИК" className="brand-3d">
-            {LOGO_ALPHA_VIDEO ? (
-              <video autoPlay loop muted playsInline preload="auto" poster="/logo/logo.png" aria-hidden="true">
-                <source src="/logo/logo.webm" type="video/webm" />
-              </video>
-            ) : (
-              <img src="/logo/logo.png" alt="ТехМайданчик" draggable="false" />
-            )}
-          </span>
-          <span className="hdr-tagline"><Label><MorphingTagline text="біржа будтехніки" /></Label></span>
-        </div>
-        <HeaderForge />
-
+        <a className="tm-wordmark" href="/" aria-label="ТехМайданчик">ТЕХ<span>МАЙДАНЧИК</span></a>
         <button
           className="hdr-how"
           onClick={() => {
@@ -3584,33 +3569,30 @@ export default function EquipmentMarketplace() {
         </nav>
       </header>
 
-      {/* Блок для Миколаєва: одна смуга під шапкою, щоб клієнт одразу бачив свій регіон */}
-      <div className="mk-strip" style={{ maxWidth: 1100, margin: "0 auto", padding: "16px 20px 18px", borderBottom: "1px solid rgba(255,227,189,0.25)" }}>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
-          <a href="/orenda/ekskavator-mykolaiv/" className="mk-text" style={{ flex: "1 1 420px", minWidth: 260 }}>
-            <div className="mk-title">{t("mk_title")}</div>
-            <p className="mk-sub">{t("mk_sub")}</p>
-          </a>
-          <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-            <a
-              href="tel:+380981319725"
-              className={"glass-cta mk-call" + (mkRing ? " is-ring" : "")}
-              data-magnetic
-              onClick={handleDispatcherCall}
-              style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: "none" }}
-            >
-              <HeaderIcon kind="phone" /> {t("mk_call")}
+      {role === "client" && (
+        <section className="tm-intro">
+          <div className="tm-copy">
+            <a className="tm-location" href="/orenda/ekskavator-mykolaiv/">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>
+              {lang==="en"?"Mykolaiv and region":lang==="ru"?"Николаев и область":"Миколаїв та область"}
             </a>
-            <button type="button" className="glass-cta" onClick={(event) => startAssistant("", event.currentTarget)}>
-              {lang === "ru" ? "Описать задачу помощнику" : lang === "en" ? "Describe a job to the assistant" : "Описати задачу помічнику"}
-            </button>
-            <button type="button" className="mk-link mk-quote" onClick={() =>
-              openRequestForm({ quickQuote: true, type: "", region: "", service: "" })}>
-              {lang === "ru" ? "Оставить заявку" : lang === "en" ? "Request a quote" : "Залишити заявку"}
+            <h1>{lang==="en"?"Equipment rental with an operator":lang==="ru"?"Аренда спецтехники с оператором":"Оренда спецтехніки з оператором"}</h1>
+            <p>{t("mk_sub").split(". ")[0]}.</p>
+            <div className="tm-buttons">
+              <button className="tm-primary" type="button" onClick={() => openRequestForm({ quickQuote: true, type: "", region: "", service: "" })}>
+                {lang==="en"?"Request a quote":lang==="ru"?"Оставить заявку":"Залишити заявку"} <span aria-hidden="true">→</span>
+              </button>
+              <a href="tel:+380981319725" aria-label={t("mk_call")} onClick={handleDispatcherCall}><HeaderIcon kind="phone" /> 098 131 97 25</a>
+            </div>
+            <button className="tm-help" type="button" onClick={event=>startAssistant("",event.currentTarget)}>
+              {lang==="en"?"Help me choose equipment":lang==="ru"?"Помогите подобрать технику":"Допоможіть підібрати техніку"}
             </button>
           </div>
-        </div>
-      </div>
+          <img src="/videos/cat-m320.jpg" alt="CAT M320" width="960" height="480" fetchpriority="high" />
+        </section>
+      )}
+
+      {role === "client" && <LightCatalog lang={lang} />}
 
       {/* Перший екран: «Техніка зблизька». Прокрутка веде камеру по екскаватору; перший етап — заголовок, пошук і кнопки */}
       <ScrollStory
@@ -3644,7 +3626,7 @@ export default function EquipmentMarketplace() {
               ? "No sign-up. You don’t need to know the machine name."
               : "Без реєстрації. Не потрібно знати назву техніки."}
           </p>
-          <h1
+          <h2 className="tm-search-heading"
             style={{
               fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif",
               fontWeight: 600,
@@ -3657,7 +3639,7 @@ export default function EquipmentMarketplace() {
             <SplitWords text={t("hero_title_1")} delay={0.32} offset={0} />{" "}
             <br className="ss-br" />
             <SplitWords text={t("hero_title_2")} delay={0.32} offset={String(t("hero_title_1")).split(/\s+/).filter(Boolean).length} />
-          </h1>
+          </h2>
           <p className="ss-l mo-in ss-opt-m" style={{ "--i": 3, color: "#FFE6D0", fontSize: 15.5, maxWidth: 480, margin: "0 auto 28px", minHeight: 44 }}>
             {typedIntro}
             {!typedIntroDone && <span className="typewriter-cursor" />}
@@ -4389,13 +4371,13 @@ export default function EquipmentMarketplace() {
       {role !== "dispatcher" && (
       <div className="sticky-cta">
         <span style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif", fontSize: 12.5, color: "#FFE6D0" }}>
-          {role === "owner" ? "Готові здати техніку?" : "Потрібна техніка зараз?"}
+          {role === "owner" ? (lang==="en"?"Ready to list?":lang==="ru"?"Готовы сдать технику?":"Готові здати техніку?") : (lang==="en"?"Need equipment?":lang==="ru"?"Нужна техника?":"Потрібна техніка зараз?")}
         </span>
         <button
           onClick={() => (role === "owner" ? openAddListing() : openRequestForm())}
           style={{ ...primaryBtn, padding: "9px 16px" }}
         >
-          {role === "owner" ? "Додати" : "Залишити заявку"}
+          {role === "owner" ? (lang==="en"?"Add":lang==="ru"?"Добавить":"Додати") : (lang==="en"?"Request a quote":lang==="ru"?"Оставить заявку":"Залишити заявку")}
         </button>
       </div>
       )}

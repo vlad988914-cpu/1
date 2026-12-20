@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 // Vite copies public/ before writeBundle. Only decorate the generated SEO template.
 export function stylePages(dir) {
-  const css = ["palette", "static-graphite"].map(name =>
+  const css = ["inter", "palette", "static-graphite", "light-palette", "light-static", "porcelain"].map(name =>
     readFileSync(new URL(`../src/${name}.css`, import.meta.url), "utf8")
   ).join("\n");
   const style = `<style id="tm-graphite">${css}</style>`;
