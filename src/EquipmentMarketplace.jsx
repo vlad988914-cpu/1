@@ -1820,7 +1820,7 @@ export default function EquipmentMarketplace() {
     // Сторінка /budmaterialy/ відкриває одразу форму будматеріалів: &material=<id>&condition=new|used
     const mat = MATERIALS.find((m) => m.id === q.get("material"));
     const condition = q.get("condition");
-    const prefill = mat ? { material: mat.id, condition } : quotePrefill(q, TYPES, QUOTE_CITIES, QUOTE_AREAS);
+    const prefill = q.get("material") === "all" ? { material: "all" } : mat ? { material: mat.id, condition } : quotePrefill(q, TYPES, QUOTE_CITIES, QUOTE_AREAS);
 
     for (const key of ["request", "quote", "requestType", "requestCity", "requestArea", "requestService", "material", "condition"]) q.delete(key);
     history.replaceState(history.state, "", url);

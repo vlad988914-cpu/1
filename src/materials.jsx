@@ -165,12 +165,11 @@ export const materialsLabel = (lang) => (UI[lang] || UI.uk).label;
 // Заявка на матеріали. У базі тип обирається лише з переліку техніки, тому шлемо тип машини доставки
 // (сипучі — «Самоскид», плити й блоки — «Маніпулятор»), а що саме потрібно — першим рядком коментаря (українською).
 export function MaterialsRequestForm({ onSubmit, user, initial, lang, cities }) {
-  // Generic /budmaterialy/ links use slab without a condition. Product cards specify both.
-  const generic = !initial?.fromAI && initial?.material === "slab" && initial.condition == null;
-  const first = generic ? null : MATERIALS.find((m) => m.id === initial?.material);
+  // Generic links use material=all. Product links can omit the condition.
+  const first = MATERIALS.find((m) => m.id === initial?.material);
   const [form, setForm] = useState({
     material: first?.id || "",
-    cond: first?.cond.includes(initial?.condition) ? initial.condition : initial?.fromAI && first?.cond.length > 1 ? "" : first?.cond[0] || "",
+    cond: first?.cond.includes(initial?.condition) ? initial.condition : first?.cond.length > 1 ? "" : first?.cond[0] || "",
     qty: initial?.fromAI ? (initial.quantity || "").slice(0,60) : "",
     region: cities.includes(initial?.region) ? initial.region : initial?.fromAI ? "" : "Миколаїв",
     address: "",
