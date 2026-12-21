@@ -87,7 +87,7 @@
   #root :is(.pc-form, .pc-result) { padding: 20px; }
   #root .pc-sizes { gap: 8px; }
 }
-#root .pc .pc-row :is(input, select):focus-visible { outline: 1px solid #b86a00; outline-offset: 0; }
+#root .pc .pc-row :is(input, select):focus-visible { outline: 1px solid #b86a00 !important; outline-offset: 0 !important; }
 @media (max-width: 359px) {
   #root .pc-sizes label > span { font-size: 12px; letter-spacing: -.02em; white-space: nowrap; }
   #root .pc-row :is(input, select) { padding: 0 10px; font-size: 16px; }
