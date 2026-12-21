@@ -8,6 +8,7 @@ import "./porcelain.css";
 import "./minimal.css";
 import "./silverHeader.css";
 import "./typography.css";
+import "./logoPlate.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
