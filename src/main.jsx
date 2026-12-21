@@ -5,6 +5,7 @@ import EquipmentMarketplace from "./EquipmentMarketplace.jsx";
 import "./graphite.css";
 import "./light.css";
 import "./porcelain.css";
+import "./minimal.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
