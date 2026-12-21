@@ -1,0 +1,89 @@
+/* Шапка: срібні «апаратні» кнопки. Опуклі в спокої, увігнуті, коли натиснуті або вибрані. Лише .steel-header. */
+#root .sticky-header.steel-header {
+  --edge: #8b919b;
+  --base: #eceef2;
+  --dome: linear-gradient(180deg, #fff 0%, #fafbfc 34%, #dfe2e7 72%, #c3c7ce 100%);
+  --dish: linear-gradient(180deg, #a9aeb7 0%, #c9cdd3 26%, #eceef1 62%, #fff 100%);
+}
+/* контур групи, як тонка гравіювання на панелі */
+#root .steel-header .hdr-nav :is(.steel-roles, .steel-langs) {
+  padding: 4px; gap: 4px;
+  border: 1px solid var(--edge) !important; border-radius: 999px;
+  background: linear-gradient(180deg, #e3e6eb, #f3f4f7) !important;
+  box-shadow: 0 1px 0 #fff, inset 0 1px 2px #59606d2e !important;
+}
+/* купол: м’які розчинені краї */
+#root .steel-header .hdr-nav :is(.steel-roles, .steel-langs) button[aria-pressed],
+#root .steel-header .hdr-nav > button:is(.steel-bell, .steel-account),
+#root .steel-header .steel-mobile-tools > :is(.steel-call, .steel-menu) {
+  position: relative; isolation: isolate; overflow: visible;
+  border: 0 !important; border-radius: 999px !important;
+  background: var(--dome) !important;
+  box-shadow: inset 0 0 5px 2px #eceef2b3, inset 0 2px 2px #fff, 0 2px 4px #4a51602e !important;
+  color: #2c313a !important;
+  text-decoration: none !important;
+  transform: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+/* окремі кнопки мають власний контур із просвітом */
+#root .steel-header .hdr-nav > button:is(.steel-bell, .steel-account),
+#root .steel-header .steel-mobile-tools > :is(.steel-call, .steel-menu) {
+  box-sizing: border-box; margin: 4px; min-height: 48px !important; min-width: 48px;
+  box-shadow: inset 0 0 5px 2px #eceef2b3, inset 0 2px 2px #fff, 0 0 0 3px #eef0f3, 0 0 0 4px var(--edge), 0 5px 9px #4a51602e !important;
+}
+#root .steel-header .hdr-nav { gap: 10px; }
+#root .steel-header .steel-mobile-tools { gap: 6px; }
+#root .steel-header .hdr-nav > .steel-account { padding: 0 20px 0 16px !important; }
+#root .steel-header .hdr-nav > .steel-bell { width: 48px; }
+#root .steel-header .steel-mobile-tools > :is(.steel-call, .steel-menu) { width: 48px; padding: 0 !important; justify-content: center; }
+#root .steel-header .hdr-nav .steel-roles button { padding-inline: 18px !important; }
+#root .steel-header .hdr-nav .steel-langs button { min-width: 44px !important; }
+/* натиснутий стан — окремий шар, тому світло «перевертається» плавно */
+#root .steel-header .hdr-nav button::before,
+#root .steel-header .steel-mobile-tools > *::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: var(--dish);
+  box-shadow: inset 0 0 5px 2px #eceef280, inset 0 5px 7px #575e6b57, inset 0 -2px 3px #fff;
+  opacity: 0; transition: opacity .32s cubic-bezier(.2, .7, .2, 1);
+}
+#root .steel-header .hdr-nav button:is([aria-pressed="true"], :active)::before,
+#root .steel-header .steel-mobile-tools > :is(:active, [aria-expanded="true"])::before { opacity: 1; transition-duration: .07s; }
+#root .steel-header .hdr-nav :is(.steel-roles, .steel-langs) button[aria-pressed="true"] { color: #14171c !important; box-shadow: 0 1px 0 #fff !important; }
+/* підпис та іконка «просідають» разом із кнопкою */
+#root .steel-header :is(.hdr-nav button, .steel-mobile-tools > *) svg {
+  filter: drop-shadow(0 1px 0 #fff) !important; color: #3a404a !important;
+  transition: transform .32s cubic-bezier(.3, 1.6, .5, 1);
+}
+#root .steel-header :is(.hdr-nav button, .steel-mobile-tools > *):active svg { transform: translateY(1.5px) scale(.94); transition-duration: .07s; }
+#root .steel-header .hdr-nav button { text-shadow: 0 1px 0 #ffffffd9 !important; }
+#root .steel-header .hdr-nav button:active { text-indent: 0; padding-top: 2px !important; }
+/* індикатор вибраного: маленький бурштиновий світлодіод */
+#root .steel-header .hdr-nav button[aria-pressed="true"]::after {
+  content: ""; position: absolute; left: 50%; bottom: 5px; width: 16px; height: 3px; margin-left: -8px; border-radius: 3px;
+  background: #e88a00; box-shadow: 0 0 6px #ffad2fcc, inset 0 1px 0 #ffd487;
+}
+#root .steel-header .hdr-nav .steel-langs button[aria-pressed="true"]::after { width: 10px; margin-left: -5px; }
+/* лічильник збоку, щоб не закривав дзвіночок */
+#root .steel-header .steel-badge {
+  top: -7px; right: -9px; box-sizing: border-box; min-width: 22px; height: 22px; padding: 0 6px;
+  border: 2px solid #eef0f3; border-radius: 11px;
+  background: linear-gradient(180deg, #4b515c, #1d2128); color: #fff !important;
+  font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; text-shadow: none;
+}
+@media (hover: hover) {
+  #root .steel-header .hdr-nav button:not([aria-pressed="true"]):not(:active):hover,
+  #root .steel-header .steel-mobile-tools > *:not(:active):hover { filter: brightness(1.035); color: #14171c !important; }
+}
+@media (max-width: 960px) and (min-width: 820px) {
+  #root .steel-header .hdr-nav { gap: 6px; }
+  #root .steel-header .hdr-nav .steel-roles button { padding-inline: 11px !important; }
+  #root .steel-header .hdr-nav .steel-langs button { min-width: 38px !important; }
+}
+@media (max-width: 819px) {
+  #root .steel-header[data-menu-open="true"] .hdr-nav { box-sizing: border-box; gap: 8px; padding: 8px 0 6px; }
+  #root .steel-header .hdr-nav > .steel-account { flex: 1 1 100px; padding: 0 12px !important; }
+  #root .steel-header .hdr-nav .steel-langs button { min-width: 40px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .steel-header :is(button, a), #root .steel-header :is(button, a)::before, #root .steel-header svg { transition: none !important; }
+}
