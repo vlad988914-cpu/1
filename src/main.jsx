@@ -7,6 +7,7 @@ import "./light.css";
 import "./porcelain.css";
 import "./minimal.css";
 import "./silverHeader.css";
+import "./typography.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

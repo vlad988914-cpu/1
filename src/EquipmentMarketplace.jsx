@@ -3943,6 +3943,7 @@ export default function EquipmentMarketplace() {
                 <div>{t("footer_privacy")}</div>
                 <div><a href="/roboty/" style={{ color: "#FFD9A8", textDecoration: "underline" }}>{({ uk: "Наші роботи", ru: "Наши работы", en: "Our work" })[lang] || "Наші роботи"}</a></div>
                 <div><a href="/vlasnykam/" style={{ color: "#FFD9A8", textDecoration: "underline" }}>{t("footer_for_owners")}</a></div>
+                <div><a href="/budmaterialy/#foto" style={{ color: "#FFD9A8", textDecoration: "underline" }}>{({ uk: "Автори фото", ru: "Авторы фото", en: "Photo credits" })[lang] || "Автори фото"}</a></div>
               </div>
             </div>
           </div>
