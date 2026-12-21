@@ -1,0 +1,17 @@
+#root .ba { max-width: 1100px; margin: 0 auto; padding: 8px 24px 36px; }
+#root .ba-title { margin: 0; font: 500 clamp(20px, 3vw, 28px)/1.2 var(--tm-display) !important; color: var(--tm-text); }
+#root .ba-lead { margin: 8px 0 16px; font-size: 15px; line-height: 1.5; color: var(--tm-muted); }
+#root .ba-item { margin: 0 0 20px; }
+#root .ba-frame { position: relative; aspect-ratio: 1000 / 520; max-height: 520px; width: 100%; border-radius: 22px; overflow: hidden; box-shadow: var(--relief); }
+#root .ba-layer { position: absolute; inset: 0; }
+#root .ba-layer img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#root .ba-top { clip-path: inset(0 calc(100% - var(--ba)) 0 0); }
+#root .ba-tag { position: absolute; top: 14px; padding: 6px 12px; border-radius: 999px; background: #1c1f26e0; color: #fff !important; font-size: 13px; font-weight: 600; }
+#root .ba-l { left: 14px; } #root .ba-r { right: 14px; }
+#root .ba-line { position: absolute; top: 0; bottom: 0; left: var(--ba); width: 4px; margin-left: -2px; background: #fff; }
+#root .ba-line i { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: #ffc21f; color: #241803; font: 700 20px/1 Inter, sans-serif; box-shadow: 0 3px 12px #0005; }
+/* Сам повзунок невидимий, але працює пальцем, мишкою та стрілками; вертикальна прокрутка сторінки збережена. */
+#root .ba-frame input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+#root .ba-frame:has(input:focus-visible) { outline: 3px solid var(--tm-accent); outline-offset: 3px; }
+#root .ba-item figcaption { margin-top: 10px; font-size: 13px; color: var(--tm-muted); }
+@media (max-width: 640px) { #root .ba { padding: 4px 16px 28px; } #root .ba-frame { aspect-ratio: 4 / 3; border-radius: 18px; } }

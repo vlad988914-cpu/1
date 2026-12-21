@@ -24,13 +24,15 @@ import { RENTAL_AREAS } from "../shared/rental-areas.js";
 import LightCatalog from "./LightCatalog.jsx";
 import ScrollStory from "./story/ScrollStory.jsx";
 import PhotoGallery from "./PhotoGallery.jsx";
-import { SplitWords, CountUp, SlidingTabs, ScrollProgress, SceneAura, useSpotlight, useMagnetic, useReveal, useScenes } from "./motion/index.jsx";
+import { SplitWords, SlidingTabs, ScrollProgress, SceneAura, useSpotlight, useMagnetic, useReveal, useScenes } from "./motion/index.jsx";
 import { DealsSection, EventLog, EquipmentBoard, CatalogBoard, UsersBoard, PairsBoard } from "./dispatcherDeals.jsx";
 import * as deals from "./services/deals.js";
 import { MATERIALS, MaterialsSection, MaterialsRequestForm, materialsLabel } from "./materials.jsx";
 import { WorksTeaser, worksLabel } from "./worksTeaser.jsx";
+import { PitCalculator } from "./pitCalculator.jsx";
+import { BeforeAfter } from "./beforeAfter.jsx";
 import { fieldsFor, specsToForm, formToSpecs, orderSpecs, groupSpecs, keyTiles, summaryLine, visibleSpecs } from "./listingSpecs.js";
-import { LangContext, useLang, TX, trType, trGroup, plural, STAT_FORMS, trKind, trLabel, trVal, trNote, trUnit, perUnit, trInfo } from "./lang.js";
+import { LangContext, useLang, TX, trType, trGroup, trKind, trLabel, trVal, trNote, trUnit, perUnit, trInfo } from "./lang.js";
 
 // ---- Bot API config ----
 // TODO: після розгортання бота на Railway/Render замініть на реальну адресу,
@@ -97,7 +99,7 @@ const TRANSLATIONS = {
     viewer_hint: "🖱️ Потягніть, щоб покрутити",
     categories_label: "Категорії техніки",
     categories_title: "Оберіть, що потрібно",
-    trust_line: "Платформа щойно запускається — приєднуйтесь одними з перших",
+    trust_line: "Підбір техніки по всій Україні. Заявка безкоштовна й без реєстрації.",
     add_listing_btn: "+ Додати техніку в каталог",
     add_request_btn: "+ Залишити заявку на техніку",
     rental_by_region: "Оренда за областями",
@@ -192,7 +194,7 @@ const TRANSLATIONS = {
     viewer_hint: "🖱️ Потяните, чтобы покрутить",
     categories_label: "Категории техники",
     categories_title: "Выберите, что нужно",
-    trust_line: "Платформа только запускается — присоединяйтесь одними из первых",
+    trust_line: "Подбор техники по всей Украине. Заявка бесплатная и без регистрации.",
     add_listing_btn: "+ Добавить технику в каталог",
     add_request_btn: "+ Оставить заявку на технику",
     rental_by_region: "Аренда по областям",
@@ -287,7 +289,7 @@ const TRANSLATIONS = {
     viewer_hint: "🖱️ Drag to rotate",
     categories_label: "Equipment categories",
     categories_title: "Choose what you need",
-    trust_line: "The platform is just launching — be one of the first to join",
+    trust_line: "Equipment sourcing across Ukraine. Requests are free, no account needed.",
     add_listing_btn: "+ Add equipment to catalog",
     add_request_btn: "+ Post an equipment request",
     rental_by_region: "Rent by region",
@@ -926,9 +928,9 @@ const CAT_COPY = {
   "Гідромолот": { uk: "Руйнування бетону, асфальту й твердих порід.", ru: "Разрушение бетона, асфальта и твёрдых пород.", en: "Breaking concrete, asphalt and hard rock." },
 };
 const CAT_UI = {
-  uk: { all: "Уся техніка", go: "Перейти в категорію", none: "Поки немає", n: (c) => { const m10 = c % 10, m100 = c % 100; return `${c} ${m10 === 1 && m100 !== 11 ? "оголошення" : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? "оголошення" : "оголошень"}`; }, reset: "Показати всю техніку" },
-  ru: { all: "Вся техника", go: "Перейти в категорию", none: "Пока нет", n: (c) => (c === 1 ? "1 объявление" : `${c} объявл.`), reset: "Показать всю технику" },
-  en: { all: "All equipment", go: "Open category", none: "None yet", n: (c) => (c === 1 ? "1 listing" : `${c} listings`), reset: "Show all equipment" },
+  uk: { all: "Уся техніка", go: "Перейти в категорію", none: "Підберемо за заявкою", n: (c) => { const m10 = c % 10, m100 = c % 100; return `${c} ${m10 === 1 && m100 !== 11 ? "оголошення" : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? "оголошення" : "оголошень"}`; }, reset: "Показати всю техніку" },
+  ru: { all: "Вся техника", go: "Перейти в категорию", none: "Подберём по заявке", n: (c) => (c === 1 ? "1 объявление" : `${c} объявл.`), reset: "Показать всю технику" },
+  en: { all: "All equipment", go: "Open category", none: "Sourced on request", n: (c) => (c === 1 ? "1 listing" : `${c} listings`), reset: "Show all equipment" },
 };
 const isNewListing = (l) => !!(l && l.createdAt && Date.now() - new Date(l.createdAt).getTime() < 14 * 86400000);
 
@@ -3724,25 +3726,9 @@ export default function EquipmentMarketplace() {
         </div>
       </section>
 
-      {/* Honest placeholder instead of mock trust signals */}
+      {/* Рядок довіри: без лічильників, поки цифри маленькі */}
       <div data-scene style={{ padding: "22px 24px 20px", borderBottom: "1px solid #EFA06A", textAlign: "center" }}>
-        {listings.filter((l) => l.ownerId).length > 0 && (
-          <div className="mo-stats">
-            {[
-              [listings.filter((l) => l.ownerId).length, "units"],
-              [wantedItems.length, "wanted"],
-              [new Set(listings.filter((l) => l.ownerId).map((l) => l.region)).size, "cities"],
-            ].map(([n, k]) => { const label = plural(n, STAT_FORMS[k][lang] || STAT_FORMS[k].uk, lang); return (
-              <div key={label} className="mo-stat">
-                <b>
-                  <CountUp value={n} />
-                </b>
-                <span>{label}</span>
-              </div>
-            ); })}
-          </div>
-        )}
-        <span style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif", fontSize: 12, color: "var(--tm-muted, #383c40)", letterSpacing: "0.04em" }}>
+        <span style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif", fontSize: 14, color: "var(--tm-muted, #383c40)", letterSpacing: "0.04em" }}>
           {t("trust_line")}
         </span>
       </div>
@@ -3860,6 +3846,8 @@ export default function EquipmentMarketplace() {
         />
       )}
 
+      {role === "client" && <PitCalculator lang={lang} onOrder={(note) => openRequestForm({ quickQuote: true, type: "Екскаватор", region: "", service: "", note })} />}
+
       {/* Наші роботи (client view): після каталогу — як ця техніка працює на ділі */}
       {role === "client" && (
         <>
@@ -3867,6 +3855,7 @@ export default function EquipmentMarketplace() {
             <SectionDivider n={4} of={7} title={worksLabel(lang)} />
           </div>
           <WorksTeaser lang={lang} />
+          <BeforeAfter lang={lang} />
         </>
       )}
 
@@ -5244,7 +5233,7 @@ async function callAssistantApi(messages) {
   while (apiMessages.length && apiMessages[0].role !== "user") apiMessages.shift();
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 4500);
+  const timeout = setTimeout(() => controller.abort(), 11000);
   let data;
   try {
     const r = await fetch("/api/chat", {
@@ -5494,6 +5483,10 @@ function AiAssistant({ onRegisterEquipment, starter, inputRef: chatInputRef, lan
       const availableOptions = ["Створити заявку", "Інша задача"];
       const support = supportReply(text, language, "+380 98 131 97 25");
       const faq = !isChip && flow !== "outside" ? technicalFaq(text, language) : null;
+      if (support?.first) { // «покличте людину», «ви працюєте в …?» — відповідаємо одразу
+        emit(support.text, { intent: "request", options: ["Інша задача"] });
+        return;
+      }
       if (support?.urgent || faq?.urgent) {
         emit(support?.urgent ? support.text : faq.text, { options: ["Інша задача"] });
         return;
@@ -6424,7 +6417,7 @@ function QuoteRequestForm({ onSubmit, user, initial, lang, onAsk }) {
     region: initial.region,
     phone: user?.phone || "",
     address: "",
-    task: initial.fromAI ? cleanTask(initial.comment).slice(0,280) : "",
+    task: initial.fromAI ? cleanTask(initial.comment).slice(0,280) : (initial.note || ""),
     hp: "",
   });
   const [error, setError] = useState("");

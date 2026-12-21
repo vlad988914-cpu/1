@@ -30,6 +30,10 @@ export const WORKS = [
 // { work: "ekskavator",  type: "video", src: "/roboty-media/exc-01.mp4", poster: "/roboty-media/exc-01.jpg", caption: "Котлован під будинок", date: "2026-12-15" }
 export const MEDIA = [];
 
+// Пари «було / стало» для повзунка на головній. Обидва кадри — з однієї точки, лише власні зйомки.
+// { before: "/roboty-media/ba-01-do.webp", after: "/roboty-media/ba-01-pislya.webp", caption: "Планування ділянки, Миколаїв" }
+export const BEFORE_AFTER = [];
+
 // Відгуки клієнтів. Лише справжні й зі згодою клієнта на публікацію.
 // { name: "Ім’я", city: "Миколаїв", date: "2026-12-15", work: "ekskavator", text: "Текст відгуку" }
 export const REVIEWS = [];

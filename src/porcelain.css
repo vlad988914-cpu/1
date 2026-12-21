@@ -470,3 +470,9 @@ body #site-assistant-panel.ai-panel .ai-panel-body button {min-height:36px;font-
 @media(max-width:365px){
   html body main h1 {font-size:clamp(19px,6.35vw,22px)!important}
 }
+
+/* Залишки темної теми: стрілка в «Знайди → Забронюй → Будуй», «+» у питаннях, кнопка «Дивитися всі роботи» */
+#root .pillband .pb-c { background: transparent !important; border-color: transparent !important; box-shadow: none !important; color: var(--tm-accent) !important; }
+#root .faq-question > span:last-child { color: var(--tm-accent) !important; font-size: 22px; font-weight: 500; line-height: 1; }
+#root .wt-all { background: linear-gradient(105deg, #ffd43b, #ffb31a 60%, #ff9f1c) !important; color: #241803 !important; }
+#root .wt-all > span { background: transparent !important; }
