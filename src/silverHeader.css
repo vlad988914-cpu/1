@@ -35,7 +35,8 @@
 #root .steel-header .steel-mobile-tools { gap: 6px; }
 #root .steel-header .hdr-nav > .steel-account { padding: 0 20px 0 16px !important; }
 #root .steel-header .hdr-nav > .steel-bell { width: 48px; }
-#root .steel-header .steel-mobile-tools > :is(.steel-call, .steel-menu) { width: 48px; padding: 0 !important; justify-content: center; }
+#root .steel-header .steel-mobile-tools > :is(.steel-call, .steel-menu) { width: auto; padding: 0 !important; justify-content: center; }
+#root .steel-header .steel-mobile-tools > .steel-call:has(span) { padding: 0 16px !important; }
 #root .steel-header .hdr-nav .steel-roles button { padding-inline: 18px !important; }
 #root .steel-header .hdr-nav .steel-langs button { min-width: 44px !important; }
 /* натиснутий стан — окремий шар, тому світло «перевертається» плавно */
