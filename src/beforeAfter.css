@@ -4,7 +4,7 @@
 #root .ba-item { margin: 0 0 20px; }
 #root .ba-frame { position: relative; aspect-ratio: 1000 / 520; max-height: 520px; width: 100%; border-radius: 22px; overflow: hidden; box-shadow: var(--relief); }
 #root .ba-layer { position: absolute; inset: 0; }
-#root .ba-layer :is(svg, img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+#root .ba-layer img { display: block; width: 100%; height: 100%; object-fit: cover; }
 #root .ba-top { clip-path: inset(0 calc(100% - var(--ba)) 0 0); }
 #root .ba-tag { position: absolute; top: 14px; padding: 6px 12px; border-radius: 999px; background: #1c1f26e0; color: #fff !important; font-size: 13px; font-weight: 600; }
 #root .ba-l { left: 14px; } #root .ba-r { right: 14px; }
