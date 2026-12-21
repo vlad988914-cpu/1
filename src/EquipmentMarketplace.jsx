@@ -5244,7 +5244,7 @@ async function callAssistantApi(messages) {
   while (apiMessages.length && apiMessages[0].role !== "user") apiMessages.shift();
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 4500);
+  const timeout = setTimeout(() => controller.abort(), 11000);
   let data;
   try {
     const r = await fetch("/api/chat", {
@@ -5494,6 +5494,10 @@ function AiAssistant({ onRegisterEquipment, starter, inputRef: chatInputRef, lan
       const availableOptions = ["Створити заявку", "Інша задача"];
       const support = supportReply(text, language, "+380 98 131 97 25");
       const faq = !isChip && flow !== "outside" ? technicalFaq(text, language) : null;
+      if (support?.first) { // «покличте людину», «ви працюєте в …?» — відповідаємо одразу
+        emit(support.text, { intent: "request", options: ["Інша задача"] });
+        return;
+      }
       if (support?.urgent || faq?.urgent) {
         emit(support?.urgent ? support.text : faq.text, { options: ["Інша задача"] });
         return;

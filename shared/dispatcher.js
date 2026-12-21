@@ -4,7 +4,7 @@ export function replyLanguage(text, fallback = "uk") {
   const cyr = /[а-яіїєґ]/iu.test(text);
   if (!cyr) return /[a-z]/i.test(text) ? "en" : fallback;
   if (/[іїєґ]/iu.test(text)) return "uk";
-  if (/[ыэёъ]/iu.test(text) || /\b(?:the|please)\b|сколько|скока|скок|извините|расскажи|где|как\s+приготовить|как\s+сделать|что\s+такое|нужно|нужен|нужна|нужны|подойд|хочу сдать|ворота|работы|в наличии|экскаватор|погрузчик|блоков|подскаж|заказ|размер|что лучше|разгрузить|выгрузить|демонтировать|снести|здани[ея]/iu.test(text)) return "ru";
+  if (/[ыэёъ]/iu.test(text) || /\b(?:the|please)\b|(?:^|[^\p{L}])(?:человек\p{L}*|поговорить|соедините|что делать|застрянет|заезд|узкий|есть ли)(?!\p{L})|сколько|скока|скок|извините|расскажи|где|как\s+приготовить|как\s+сделать|что\s+такое|нужно|нужен|нужна|нужны|подойд|хочу сдать|ворота|работы|в наличии|экскаватор|погрузчик|блоков|подскаж|заказ|размер|что лучше|разгрузить|выгрузить|демонтировать|снести|здани[ея]/iu.test(text)) return "ru";
   return fallback;
 }
 
@@ -38,7 +38,7 @@ export function dispatcherRegion(text) {
 
 const USED = /(?:б\s*\/?\s*у)(?!\p{L})|вживан|уживан|бывш\p{L}*\s+в\s+употреблении|\b(?:used|second.hand|recycled)\b|вторин|вторич/iu;
 const NEW = /(?:^|[^\p{L}])(?:нов[іиыйо]|\bnew\b)/iu;
-const JOB_WITH_MATERIAL = /вивез|вывез|копа|навантаж|завантаж|погруз|landscap|(?:для|for).{0,24}(?:під.їзд|дорог|площ)|дроблен|подрібн|раздроб|haul\s+away/iu;
+const JOB_WITH_MATERIAL = /підн[яі]|подн[яи]|вивез|вывез|копа|навантаж|завантаж|погруз|landscap|(?:для|for).{0,24}(?:під.їзд|дорог|площ)|дроблен|подрібн|раздроб|haul\s+away/iu;
 export function materialDetails(text, materialMode = false) {
   if (!materialMode && (JOB_WITH_MATERIAL.test(text) || /(?:візьму|орендую|найму|арендую|i need|rent a)\s+(?:кран|автокран|маніпулятор|манипулятор|самоскид|самосвал|truck|crane)/iu.test(text))) return null;
   const material = /щеб|грав[іи]|gravel|crushed (?:stone|concrete)/iu.test(text) ? (USED.test(text) || /crushed concrete/i.test(text) ? "rubble" : "gravel")
@@ -74,6 +74,26 @@ export const availabilityText = {
 // Short approved responses for ordinary jobs. More detailed Ukrainian guides
 // remain available on the existing category buttons.
 const GUIDES = [
+  [/(?:відмін|відрізн|різниц|отлич|разниц|difference|compare).{0,45}(?:екскават|экскават|excavator).{0,30}(?:навантажувач|погрузчик|loader)|(?:відмін|відрізн|різниц|отлич|разниц|difference|compare).{0,45}(?:навантажувач|погрузчик|loader).{0,30}(?:екскават|экскават|excavator)/iu, ["Екскаватор", "Навантажувач"], [
+    "Екскаватор копає вниз: ями, траншеї, котловани. Навантажувач працює з поверхні: набирає пісок, щебінь чи ґрунт, вантажить у самоскид і розрівнює. Вам треба копати чи вантажити?",
+    "Экскаватор копает вниз: ямы, траншеи, котлованы. Погрузчик работает с поверхности: набирает песок, щебень или грунт, грузит в самосвал и разравнивает. Вам нужно копать или грузить?",
+    "An excavator digs down: pits, trenches, foundations. A loader works from the surface: it scoops sand, gravel or soil, loads trucks and spreads material. Do you need to dig or to load?"
+  ]],
+  [/(?=.*(?:септик|вигрібн|выгребн|septic|cesspit))(?=.*(?:вузьк|узк|narrow|міні|мини|mini))/iu, ["Міні-екскаватор"], [
+    "Для ями під септик із вузьким заїздом розгляньте міні-екскаватор: звірте його ширину з найвужчим місцем проїзду. До копання перевірте підземні комунікації. Які довжина, ширина й глибина ями?",
+    "Для ямы под септик с узким заездом рассмотрите мини-экскаватор: сверьте его ширину с самым узким местом проезда. До копки проверьте подземные коммуникации. Какие длина, ширина и глубина ямы?",
+    "For a septic pit with narrow access, consider a mini excavator and check its width against the narrowest point. Check underground utilities before digging. What are the pit length, width and depth?"
+  ]],
+  [/септик|вигрібн|выгребн|septic|cesspit/iu, ["Екскаватор"], [
+    "Яму під септик копає екскаватор, а якщо заїзд вузький — міні-екскаватор. До копання перевірте підземні комунікації. Які довжина, ширина й глибина ями?",
+    "Яму под септик копает экскаватор, а если заезд узкий — мини-экскаватор. До копки проверьте подземные коммуникации. Какие длина, ширина и глубина ямы?",
+    "An excavator digs a septic pit; use a mini excavator if access is narrow. Check underground utilities before digging. What are the pit length, width and depth?"
+  ]],
+  [/болот|багнюк|загруз(?:не|ла|ти)|застряг|застрян|трясовин|\b(?:swamp|bog|muddy)\b/iu, [], [
+    "На болоті чи в багнюці зазвичай працює гусенична техніка, а під колеса кладуть настил або дорожні плити. Заїзд оцінюють на місці, тому надішліть диспетчеру фото. Яку роботу там треба зробити?",
+    "На болоте или в грязи обычно работает гусеничная техника, а под колёса кладут настил или дорожные плиты. Заезд оценивают на месте, поэтому отправьте диспетчеру фото. Какую работу там нужно сделать?",
+    "Tracked machines usually suit boggy ground; wheeled ones need mats or road slabs. Access must be assessed on site, so send the dispatcher photos. What work is needed there?"
+  ]],
   [/сніг|снег|\bsnow\b/iu, ["Навантажувач", "Самоскид"], [
     "Для прибирання снігу потрібен навантажувач із відвалом або ковшем. Якщо сніг не можна скласти поруч, окремо потрібен самоскид. Яка площа й чи потрібне вивезення?",
     "Для уборки снега подойдёт погрузчик с отвалом или ковшом. Для вывоза отдельно нужен самосвал. Какова площадь и есть ли место для складирования?",
@@ -166,6 +186,16 @@ export function supportReply(text, lang, phone) {
     "Зупиніть роботи. Не торкайтеся труби чи кабелю, відійдіть і не підпускайте людей. Зв’яжіться з аварійною службою або власником мережі. Якщо є витік, запах газу чи негайна небезпека, телефонуйте 112 з безпечного місця. Не відновлюйте копання до дозволу фахівця.",
     "Остановите работы. Не трогайте трубу или кабель, отойдите и не подпускайте людей. Свяжитесь с аварийной службой или владельцем сети. При утечке, запахе газа или немедленной опасности звоните 112 из безопасного места. Не продолжайте копать без разрешения специалиста.",
     "Stop work. Do not touch the pipe or cable; move away and keep others clear. Contact the utility owner or emergency service. If there is a leak, a smell of gas or immediate danger, call 112 from a safe place. Do not resume digging without professional clearance."
+  ) };
+  if (/(?:поговор|розмов|поспілк|соедин|з[’'ʼ]?єдна|покли[чк]|позов|talk|speak|жив\p{L}*).{0,24}(?:людин|человек|менеджер|оператором\s*$|диспетчер|human|person|manager)|^(?:оператор|менеджер|людина|человек|human)[.!? ]*$/iu.test(text)) return { first: true, text: line(
+    "Зателефонуйте диспетчеру: " + phone + " або натисніть «Подзвонити» вгорі чату. Можна й залишити заявку — вам передзвонять.",
+    "Позвоните диспетчеру: " + phone + " или нажмите кнопку звонка вверху чата. Можно и оставить заявку — вам перезвонят.",
+    "Call the dispatcher at " + phone + " or use the call button at the top of the chat. You can also leave a request and we will call you back."
+  ), forRequest: true };
+  if (text.length < 70 && /(?:^|[^\p{L}])(?:працює(?:те|ш)|ви\s+(?:є|їздите)|приїжджаєте|виїжджаєте|обслуговуєте|работаете|приезжаете|выезжаете|do you (?:work|operate|cover|serve))\s+(?:і\s+|и\s+|also\s+)?(?:у|в|во|на|по|до|in|across)?\s*\p{L}{3,}/iu.test(text) && !/технік|техник|екскават|экскават|кран|вихідн|выходн|ноч|ніч|свят|празд|недiл|неділ|воскрес|субот|суббот|зим|дощ|дожд|weekend|sunday|saturday|night|готівк|налич|ндс|пдв|оплат|догов/iu.test(text)) return { first: true, forRequest: true, text: line(
+    "Приймаємо заявки по всій Україні, основна робота — Миколаїв та область. Чи є вільна техніка поруч із вашим об’єктом, перевірить диспетчер. Яку роботу треба зробити?",
+    "Принимаем заявки по всей Украине, основная работа — Николаев и область. Есть ли свободная техника рядом с вашим объектом, проверит диспетчер. Какую работу нужно сделать?",
+    "We take requests across Ukraine and work mainly in Mykolaiv and its region. The dispatcher will check whether equipment is free near your site. What work do you need done?"
   ) };
   if (/(?:без|не|обов.язк|потріб|нуж|without|must|have to|need to).{0,26}(?:реєстр|регистр|register|sign up)|(?:реєстр|регистр|register|sign up).{0,30}(?:заявк|оренд|аренд|rent|hire)/iu.test(text) && !/власник|владелец|зда[тю]|сда[тю]|rent out|list my|сво[ює]/iu.test(text)) return { forRequest: true, text: line(
     "Початкову заявку на підбір можна залишити без реєстрації. Для відстеження в кабінеті потрібен акаунт. Якщо хочете лише залишити заявку, натисніть «Оформити заявку».",
@@ -261,7 +291,10 @@ export function normalizeJobWords(text) {
     .replace(/(?:^|[^\p{L}])(?<bad>скока|скок)(?=$|[^\p{L}])/giu, (m,bad) => m.slice(0,m.length-bad.length) + "сколько стоит")
     .replace(/екскаватр|эксковатор|ексковатор/giu,"екскаватор")
     .replace(/котлаван/giu,"котлован")
-    .replace(/миколаев/giu,"Миколаїв");
+    .replace(/миколаев/giu,"Миколаїв")
+    // «фундамент 10 на 12», «котлован 10х8х2»: розміри ділянки без одиниць — це метри.
+    .replace(/^(?=.*(?:фундамент|котлован|транше|стяжк|майданчик|площадк|ділянк|участ))(?!.*\d\s*(?:см|мм|cm|mm)).*$/iu, line =>
+      line.replace(/(?<![\d.,])(\d{1,2}(?:[.,]\d+)?(?:\s*(?:[xх×*]|на)\s*\d{1,2}(?:[.,]\d+)?){1,2})(?!\s*(?:м|m|[xх×*\d.]|,\d|на\s*\d))/giu, "$1 м"));
 }
 
 // A known task can often be clarified without asking for information already given.
