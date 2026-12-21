@@ -1,0 +1,35 @@
+/* Логотип: матова плитка з підсвіткою з-під краю (як диск-термостат, але прямокутна). */
+#root .steel-header .tm-wordmark {
+  --halo: 7px; --r: 13px;
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; box-sizing: border-box;
+  height: 44px; margin: var(--halo); padding: 0 20px 1px !important; border-radius: var(--r);
+  font: 300 clamp(18px, 1.6vw, 22px)/1 var(--tm-display) !important;
+  letter-spacing: -.012em !important; white-space: nowrap;
+  color: #2e2c25 !important; text-shadow: 0 3px 3px #2e2c2526;
+  box-shadow: none !important; background: none !important;
+}
+#root .steel-header .tm-wordmark::after { /* сама плитка */
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: linear-gradient(180deg, #ebebec, #dcdcdd);
+  /* білий блик зверху, сірий торець, тонка світна нитка, м’яке сяйво вниз */
+  box-shadow: 0 -1.5px 0 0 #fff, 0 1.5px 0 0 #a3a19d, 0 2.5px 0 .5px #ffb845, 0 3px 3px 1px #ffc77aa6, 0 7px 10px -1px #c97f3f80;
+  transition: box-shadow .45s ease;
+}
+#root .steel-header .tm-wordmark::before { /* напівпрозора рамка навколо */
+  content: ""; position: absolute; inset: calc(var(--halo) * -1); z-index: -2; border-radius: calc(var(--r) + var(--halo));
+  background: linear-gradient(180deg, #dcdadb8c 0%, #e2d6cd99 50%, #e6cdb7b3 100%);
+  box-shadow: 0 0 5px 1px #fffaf5, inset 0 0 0 1px #ffffff73, 0 5px 11px #a8734a2e;
+}
+#root .steel-header .tm-wordmark span { color: inherit !important; font-weight: 300; }
+@media (hover: hover) {
+  #root .steel-header .tm-wordmark:hover::after { box-shadow: 0 -1.5px 0 0 #fff, 0 1.5px 0 0 #a3a19d, 0 2.5px 0 1px #ffc050, 0 4px 6px 2px #ffbe66d9, 0 9px 15px 0 #d98a3fa6; }
+}
+@media (max-width: 819px) {
+  #root .steel-header .tm-wordmark { --halo: 5px; --r: 11px; height: 40px; padding: 0 clamp(9px, 3.4vw, 16px) 1px !important; margin-left: 5px; font-weight: 400 !important; font-size: clamp(14px, 4.5vw, 20px) !important; }
+  #root .steel-header .tm-wordmark span { font-weight: 400; }
+}
+@media (prefers-reduced-motion: reduce) { #root .steel-header .tm-wordmark::after { transition: none; } }
+@media (min-width: 820px) and (max-width: 899px) {
+  #root .steel-header .tm-wordmark { --halo: 5px; height: 40px; padding: 0 11px 1px !important; font-size: 15px !important; font-weight: 400 !important; }
+  #root .steel-header .tm-wordmark span { font-weight: 400; }
+}
