@@ -39,3 +39,11 @@
   color: #3a404a !important; text-wrap: pretty;
 }
 #root .wanted-card p { line-height: 1.5 !important; }
+/* сцена з технікою: просвіт під фото й м’яка тінь, щоб наступний блок нічого не зрізав */
+@media (min-width: 900px) {
+  #root .ss:not(.ss-static) .ss-stage {
+    height: calc(100% - 26px); align-self: start;
+    width: min(40vw, calc((100svh - var(--ss-hdr, 96px) - 44px) * var(--ss-aspect, .569)));
+    box-shadow: 0 8px 26px #2b303c3d, 0 0 0 1px #ffffff40;
+  }
+}

@@ -3706,7 +3706,7 @@ export default function EquipmentMarketplace() {
       {/* 3D viewer temporarily removed — revisit later */}
 
       {/* How it works — the request workflow, as a technical process line */}
-      <section id="how-it-works" data-scene style={{ padding: "104px 24px 48px", marginTop: -56, borderBottom: "1px solid #EFA06A" }}>
+      <section id="how-it-works" data-scene style={{ padding: "72px 24px 48px", borderBottom: "1px solid #EFA06A" }}>
         <div style={{ maxWidth: 900, margin: "0 auto" }}>
           <SectionDivider n={2} of={7} title={t("how_it_works_label")} />
           <h2 style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif", fontSize: 24, margin: "0 0 32px" }}>
