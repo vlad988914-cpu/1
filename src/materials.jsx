@@ -70,30 +70,18 @@ const UI = {
     label: "БУДМАТЕРІАЛИ", title: "Будматеріали з доставкою — нові та б/у",
     lead: "Залізобетонні вироби й сипучі матеріали для вашого об’єкта. Залиште заявку: диспетчер уточнить наявність, ціну та доставку.",
     zbv: "Залізобетонні вироби", bulk: "Сипучі матеріали", order: "Дізнатися ціну", state: "Стан",
-    credits: "Фото ілюстративні, обрізані. Автори:",
   },
   ru: {
     label: "СТРОЙМАТЕРИАЛЫ", title: "Стройматериалы с доставкой — новые и б/у",
     lead: "Железобетонные изделия и сыпучие материалы для вашего объекта. Оставьте заявку: диспетчер уточнит наличие, цену и доставку.",
     zbv: "Железобетонные изделия", bulk: "Сыпучие материалы", order: "Узнать цену", state: "Состояние",
-    credits: "Фото иллюстративные, обрезаны. Авторы:",
   },
   en: {
     label: "BUILDING MATERIALS", title: "Building materials delivered — new and used",
     lead: "Precast concrete and bulk materials for your site. Send a request and the dispatcher will confirm availability, price and delivery.",
     zbv: "Precast concrete", bulk: "Bulk materials", order: "Get a price", state: "Condition",
-    credits: "Illustrative photos, cropped. Authors:",
   },
 };
-
-const CREDITS = [
-  ["Elie Malti, CC BY-SA 4.0", "https://commons.wikimedia.org/w/index.php?curid=36333293"],
-  ["Mateusz Konieczny, CC0", "https://commons.wikimedia.org/wiki/File:Bypass_road_made_of_big_concrete_plates.jpg"],
-  ["Armcon Precast, CC BY 2.0", "https://www.flickr.com/photos/63067345@N06/8590144630"],
-  ["cogdogblog, CC0", "https://www.flickr.com/photos/37996646802@N01/224099822"],
-  ["ikewinski, CC BY 2.0", "https://www.flickr.com/photos/73449134@N04/8602625574"],
-  ["brewbooks, CC BY-SA 2.0", "https://commons.wikimedia.org/w/index.php?curid=19924041"],
-];
 
 function MaterialCard({ m, lang, ui, onOrder }) {
   const [cond, setCond] = useState(m.cond[0]);
@@ -146,16 +134,6 @@ export function MaterialsSection({ lang, onOrder }) {
           </div>
         </div>
       ))}
-      <p className="mat-credits">
-        {ui.credits}{" "}
-        {CREDITS.map(([who, href], i) => (
-          <React.Fragment key={href}>
-            {i > 0 && "; "}
-            <a href={href} target="_blank" rel="noopener noreferrer">{who}</a>
-          </React.Fragment>
-        ))}
-        .
-      </p>
     </section>
   );
 }

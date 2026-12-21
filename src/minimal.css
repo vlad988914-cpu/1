@@ -5,7 +5,7 @@
   --caps-type: "Raleway", Inter, system-ui, sans-serif;
   --plum: #3b2a47;
 }
-html body #root :is(.light-catalog-intro h2, .wt-title, .mat-title, .cat-title, .pc-title, #how-it-works h2, .ss-intro .tm-search-heading, [data-scene] > h2) {
+html body #root :is(.light-catalog-intro h2, .wt-title, .mat-title, .cat-title, .pc-title, #how-it-works h2, .wanted-board > h2, .ss-intro .tm-search-heading, [data-scene] > h2) {
   font-family: var(--thin-type) !important;
   font-weight: 400 !important;
   font-size: clamp(29px, 3.4vw, 46px) !important;

@@ -1,0 +1,41 @@
+/* Типографіка: логотип і великі назви — щільний геометричний гротеск, текст — Onest.
+   Тонкі заголовки розділів лишаються в minimal.css. */
+:root {
+  --tm-display: Montserrat, Manrope, system-ui, sans-serif;
+  --ui-type: Onest, "SF Pro Text", -apple-system, "Segoe UI", Arial, sans-serif;
+  --ui-tracking: -.011em;
+}
+#root .steel-header .tm-wordmark {
+  font: 600 clamp(19px, 1.95vw, 27px)/1.1 var(--tm-display) !important;
+  letter-spacing: -.075em !important;
+}
+#root .tm-intro h1 {
+  font-weight: 500 !important;
+  font-size: clamp(38px, 3.85vw, 54px) !important;
+  line-height: 1.04 !important;
+  letter-spacing: -.062em !important;
+  word-spacing: .06em;
+  color: #0f1114 !important;
+}
+#root :is(.ss-title, .mat-name, .cat-name, .lp-key-i b, .mo-stat b, .wt-grid small, .footer-mark) { font-family: var(--tm-display) !important; }
+#root .ss-title { letter-spacing: -.05em !important; }
+/* абзаци: спокійний тон, більше повітря, без «сиріт» у кінці */
+#root :is(.tm-intro p, .mat-lead, .wt-lead, .pc-lead, .ss-text, .faq-answer, [data-scene] > p, .cat-desc) {
+  letter-spacing: -.011em !important;
+  line-height: 1.6 !important;
+  text-wrap: pretty;
+}
+@media (max-width: 819px) {
+  #root .steel-header .tm-wordmark { font-size: clamp(17px, 5.1vw, 23px) !important; }
+}
+@media (max-width: 700px) {
+  #root .tm-intro h1 { font-size: clamp(26px, 8.7vw, 46px) !important; line-height: 1.06 !important; }
+}
+/* «Дошка оголошень»: вступ читається як у журналі, а не дрібним шрифтом */
+#root .wanted-board > h2 { margin-bottom: 12px !important; }
+#root .wanted-board > p {
+  max-width: 62ch !important; margin-bottom: 22px !important;
+  font-size: clamp(16px, 1.25vw, 17px) !important; line-height: 1.62 !important; letter-spacing: -.011em !important;
+  color: #3a404a !important; text-wrap: pretty;
+}
+#root .wanted-card p { line-height: 1.5 !important; }
