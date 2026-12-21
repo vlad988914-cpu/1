@@ -31,6 +31,7 @@ import { MATERIALS, MaterialsSection, MaterialsRequestForm, materialsLabel } fro
 import { WorksTeaser, worksLabel } from "./worksTeaser.jsx";
 import { PitCalculator } from "./pitCalculator.jsx";
 import { BeforeAfter } from "./beforeAfter.jsx";
+import { AiOrb } from "./aiOrb.jsx";
 import { fieldsFor, specsToForm, formToSpecs, orderSpecs, groupSpecs, keyTiles, summaryLine, visibleSpecs } from "./listingSpecs.js";
 import { LangContext, useLang, TX, trType, trGroup, trKind, trLabel, trVal, trNote, trUnit, perUnit, trInfo } from "./lang.js";
 
@@ -5785,9 +5786,10 @@ function AiAssistant({ onRegisterEquipment, starter, inputRef: chatInputRef, lan
           <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none">
             <path d="m7 7 10 10M17 7 7 17" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
           </svg>
-        ) : (
+        ) : (<>
           <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 13v-1a9 9 0 0 1 18 0v4a4 4 0 0 1-4 4h-3"/><rect x="3" y="11" width="4" height="7" rx="2"/><rect x="17" y="11" width="4" height="6" rx="2"/><path d="M11 20h3" strokeWidth="3"/></svg>
-        )}
+          <AiOrb />
+        </>)}
       </button>
 
       {open && (

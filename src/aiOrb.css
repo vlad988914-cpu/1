@@ -1,0 +1,18 @@
+/* Поки куля не завантажилась (або не змогла) — видно звичайну золоту кнопку з іконкою. */
+#root .visitor-ai-fab .ai-orb { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; pointer-events: none; }
+#root .visitor-ai-fab .ai-orb[data-ready] { opacity: 1; }
+#root .visitor-ai-fab.ai-fab:has(.ai-orb) { width: 76px !important; height: 76px !important; }
+#root .visitor-ai-fab.ai-fab:has(.ai-orb[data-ready]) {
+  background: none !important; border: 0 !important; box-shadow: none !important; overflow: visible;
+  /* тінь повторює форму кулі: щільна біля «дотику» й широка м’яка нижче */
+  filter: drop-shadow(0 3px 3px #1d23303d) drop-shadow(0 10px 14px #1d233047);
+}
+#root .visitor-ai-fab:has(.ai-orb[data-ready]) > svg { visibility: hidden; }
+@media (hover: hover) {
+  #root .visitor-ai-fab.ai-fab:has(.ai-orb[data-ready]):hover { transform: translateY(-2px) scale(1.05) !important; }
+}
+#root .visitor-ai-fab.ai-fab:has(.ai-orb[data-ready]):active { transform: scale(.95) !important; box-shadow: none !important; }
+@media (max-width: 680px) {
+  #root .visitor-ai-fab.ai-fab:has(.ai-orb) { width: 58px !important; height: 58px !important; right: calc(10px + env(safe-area-inset-right, 0px)) !important; }
+}
+@media (min-width: 681px) and (max-width: 1359px) { #root .light-catalog-intro .tm-all, #root .cat-all { margin-right: 60px; } }
