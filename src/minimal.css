@@ -1,0 +1,49 @@
+/* Мінімалізм: тонкий геометричний заголовок розділу + білі рельєфні стільники лише на порожніх місцях.
+   H1, логотип, кнопки й увесь дрібний текст лишаються щільними — для читабельності. */
+:root {
+  --thin-type: "Poiret One", "Raleway", Manrope, system-ui, sans-serif;
+  --caps-type: "Raleway", Inter, system-ui, sans-serif;
+  --plum: #3b2a47;
+}
+html body #root :is(.light-catalog-intro h2, .wt-title, .mat-title, .cat-title, .pc-title, #how-it-works h2, .ss-intro .tm-search-heading, [data-scene] > h2) {
+  font-family: var(--thin-type) !important;
+  font-weight: 400 !important;
+  font-size: clamp(29px, 3.4vw, 46px) !important;
+  line-height: 1.14 !important;
+  letter-spacing: .005em !important;
+  color: var(--plum) !important;
+  -webkit-text-stroke: .8px currentColor; /* шрифт має одне тонке накреслення — додаємо трохи ваги */
+}
+html body #root :is(.section-divider, #how-it-works .section-divider) .title {
+  font-family: var(--caps-type) !important;
+  font-weight: 500 !important;
+  font-size: 13px !important;
+  letter-spacing: .24em !important;
+  text-transform: uppercase !important;
+  color: var(--plum) !important;
+}
+
+/* стільники: лише там, де немає тексту */
+#root .tm-intro { position: relative; }
+#root .tm-intro > * { position: relative; z-index: 1; }
+#root .tm-intro::before {
+  content: ""; position: absolute; z-index: 0; pointer-events: none;
+  top: 6px; right: 0; width: 350px; height: 262px; max-height: 100%;
+  background: url("./assets/hex-cluster.svg") right center / auto 250px no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent 18%, #000 42%);
+  mask-image: linear-gradient(90deg, transparent 18%, #000 42%);
+}
+@media (max-width: 1240px) { #root .tm-intro::before { display: none; } }
+@media (max-width: 819px) {
+  #root .tm-intro::before { display: block; top: 0; width: 140px; height: 86px; background-size: auto 84px; }
+}
+@media (max-width: 359px) { #root .tm-intro::before { display: none; } }
+#root #how-it-works { position: relative; }
+#root #how-it-works > * { position: relative; z-index: 1; }
+@media (min-width: 1240px) {
+  #root #how-it-works::before {
+    content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .75;
+    background: url("./assets/hex-edge.svg") left -30px bottom 20px / 210px no-repeat, url("./assets/hex-cluster.svg") right -130px bottom 10px / 330px no-repeat;
+  }
+}
+@media (max-width: 359px) { html body #root :is(.section-divider, #how-it-works .section-divider) .title { font-size: 12px !important; letter-spacing: .12em !important; } }
