@@ -9,6 +9,9 @@ const UI = {
   en: { title: "Estimate your pit", lead: "Enter the dimensions to see the soil volume and truck trips.", length: "Length, m", width: "Width, m", depth: "Depth, m", soil: "Soil", truck: "Dump truck", ton: "t", haul: "Haul the soil away", volume: "pit volume", loose: "loose soil to haul", trips: "truck trips", empty: "Enter all three dimensions, 0 to 1000 m.", note: "A rough estimate: vertical walls, no slopes, average soil density. The dispatcher will confirm the exact volume and price.", cta: "Send a request with these dimensions" },
 };
 
+// довге число зменшуємо, щоб воно не вилазило за коло
+const fit = (text) => ({ "--len": text.length });
+
 export function PitCalculator({ lang, onOrder }) {
   const ui = UI[lang] || UI.uk;
   const [f, setF] = useState({ length: "10", width: "8", depth: "2", soil: "loam", truck: "20" });
@@ -43,9 +46,9 @@ export function PitCalculator({ lang, onOrder }) {
           <div aria-live="polite">
             {r ? (
               <dl>
-                <div className="pc-main"><dd>{num(r.volume)} <small>м³</small></dd><dt>{ui.volume}</dt></div>
-                {haul && <div><dd>≈ {num(r.loose)} <small>м³</small></dd><dt>{ui.loose}</dt></div>}
-                {haul && <div><dd>≈ {num(r.trips)}</dd><dt>{ui.trips}</dt></div>}
+                <div className="pc-main"><dd style={fit(num(r.volume))}><i key={r.volume} className="pc-glow" aria-hidden="true" />{num(r.volume)} <small>м³</small></dd><dt>{ui.volume}</dt></div>
+                {haul && <div><dd style={fit(num(r.loose))}>≈ {num(r.loose)} <small>м³</small></dd><dt>{ui.loose}</dt></div>}
+                {haul && <div><dd style={fit(num(r.trips))}>≈ {num(r.trips)}</dd><dt>{ui.trips}</dt></div>}
               </dl>
             ) : <p className="pc-empty">{ui.empty}</p>}
           </div>
