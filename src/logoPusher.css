@@ -1,0 +1,10 @@
+/* Робот, що штовхає логотип. Позицію й кадр ставить logoPusher.jsx; без data-on його не видно. */
+#root .steel-header > .logo-pusher {
+  position: absolute; left: 0; top: 0; z-index: 3;
+  display: none; pointer-events: none;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 1px 1px #1d233033) drop-shadow(0 3px 4px #1d233026);
+}
+#root .steel-header > .logo-pusher[data-on] { display: block; }
+#root .steel-header .tm-wordmark { will-change: transform; }
+@media (prefers-reduced-motion: reduce) { #root .steel-header > .logo-pusher { display: none !important; } }

@@ -32,6 +32,7 @@ import { WorksTeaser, worksLabel } from "./worksTeaser.jsx";
 import { PitCalculator } from "./pitCalculator.jsx";
 import { BeforeAfter } from "./beforeAfter.jsx";
 import { AiOrb } from "./aiOrb.jsx";
+import { LogoPusher } from "./logoPusher.jsx";
 import { fieldsFor, specsToForm, formToSpecs, orderSpecs, groupSpecs, keyTiles, summaryLine, visibleSpecs } from "./listingSpecs.js";
 import { LangContext, useLang, TX, trType, trGroup, trKind, trLabel, trVal, trNote, trUnit, perUnit, trInfo } from "./lang.js";
 
@@ -3494,6 +3495,7 @@ export default function EquipmentMarketplace() {
         }}
       >
         <a className="tm-wordmark" href="/" aria-label="ТехМайданчик">ТЕХ<span>МАЙДАНЧИК</span></a>
+        <LogoPusher />
         <button
           className="hdr-how"
           onClick={() => {
