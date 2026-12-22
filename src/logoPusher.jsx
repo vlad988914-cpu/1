@@ -7,6 +7,7 @@ import M from "./logoPusher.json";
 const SRC = "/ai/pusher.webp";
 const FPS = 20;
 const COLS = 12;
+const SIZE = 1.35; // ріст: від лінії шапки трохи вище середини плитки
 const START = {};
 { let i = 0; for (const [name, n] of M.clips) { START[name] = i; i += n; } }
 const LEN = Object.fromEntries(M.clips);
@@ -27,7 +28,7 @@ export function LogoPusher() {
       const left = p.left - dx - jitter;
       const floor = h.bottom - 1;
       const height = floor - (p.top + p.height / 2);
-      const s = height / (M.floor - M.top);
+      const s = SIZE * height / (M.floor - M.top);
       const gap = roles && roles.top < p.bottom ? roles.left - (left + p.width) : 0;
       return { h, left, floor, s, gap };
     };
