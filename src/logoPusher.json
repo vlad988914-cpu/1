@@ -1,0 +1,1 @@
+{"fw": 224, "fh": 256, "contact": [170.05, 122.91], "floor": 242.58, "top": 13.19, "ppx": 144.36, "v": 0.055555555555555566, "clips": [["idle", 16], ["toPush", 8], ["strain", 24], ["walk", 12], ["fromPush", 8], ["toPull", 8], ["pullStrain", 24], ["pullWalk", 12], ["fromPull", 8]]}
