@@ -1,9 +1,9 @@
-// 3D-куля помічника: готовий рендер (public/ai). Спершу легкий кадр, анімація — коли сторінка вже завантажилась.
+// 3D-робот помічника (моргає, махає рукою): готовий рендер (public/ai). Спершу легкий кадр, анімація — коли сторінка вже завантажилась.
 import React, { useEffect, useState } from "react";
 import "./aiOrb.css";
 
 export function AiOrb() {
-  const [src, setSrc] = useState("/ai/orb.webp");
+  const [src, setSrc] = useState("/ai/robot.webp");
   const [ready, setReady] = useState(false);
   useEffect(() => {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData) return;
@@ -12,7 +12,7 @@ export function AiOrb() {
       timer = setTimeout(() => {
         const img = new Image();
         img.onload = () => { if (alive) setSrc(img.src); };
-        img.src = "/ai/orb-live.webp";
+        img.src = "/ai/robot-live.webp";
       }, 1200);
     };
     if (document.readyState === "complete") load();
